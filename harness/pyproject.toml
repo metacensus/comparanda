@@ -19,7 +19,7 @@ harness-commit = "harness.git_wrapper.commit:main"
 
 [dependency-groups]
 dev = [
-    "pytest>=8.0",
+    "pytest>=9.0.3",
 ]
 
 [tool.uv_build]
