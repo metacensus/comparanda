@@ -1,0 +1,26 @@
+version: 2
+updates:
+  - package-ecosystem: uv
+    directory: /harness
+    schedule:
+      interval: weekly
+    groups:
+      uv-harness:
+        applies-to: version-updates
+        patterns: ["*"]
+  - package-ecosystem: uv
+    directory: /comparanda/scripts/paper_prep
+    schedule:
+      interval: weekly
+    groups:
+      uv-paper-prep:
+        applies-to: version-updates
+        patterns: ["*"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      github-actions:
+        applies-to: version-updates
+        patterns: ["*"]

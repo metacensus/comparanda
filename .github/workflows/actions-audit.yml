@@ -1,0 +1,14 @@
+name: Actions audit
+
+on:
+  pull_request:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  actions-audit:
+    uses: metacensus/skills/.github/workflows/actions-audit.yml@bfe31d4543c463f9ed846d442d2dbe2212853f5c # main
