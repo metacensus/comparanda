@@ -6,9 +6,9 @@ requires-python = ">=3.12"
 license = "AGPL-3.0-only"
 authors = [{ name = "MetaCensus" }]
 dependencies = [
-    "pandas>=2.2",
+    "pandas>=3.1.2",
     "openpyxl>=3.1",
-    "pyyaml>=6.0.3",
+    "pyyaml>=6.0.4",
 ]
 
 [project.urls]
@@ -26,5 +26,5 @@ dev = [
 module-name = "harness"
 
 [build-system]
-requires = ["uv_build>=0.9.20,<0.10.0"]
+requires = ["uv_build>=0.13.13,<0.14.0"]
 build-backend = "uv_build"
