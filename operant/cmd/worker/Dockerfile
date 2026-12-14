@@ -1,7 +1,5 @@
 # syntax=docker/dockerfile:1
 
-# Built with operant/ as its context:
-#   docker build -f operant/cmd/worker/Dockerfile -t metacensus/worker-agents-comparanda-operant operant
 # Build natively and cross-compile: no QEMU per target architecture.
 FROM --platform=$BUILDPLATFORM golang:1.27.5-alpine AS buildstage
 WORKDIR /src
