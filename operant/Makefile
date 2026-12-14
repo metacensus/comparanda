@@ -1,4 +1,4 @@
-.PHONY: help install-tools proto lint-proto-check fmt vet test tidy-check lint check images test-integration kata-fc
+.PHONY: help install-tools proto lint-proto-check fmt vet test tidy-check lint check sandbox-image images test-integration kata-fc
 
 .DEFAULT_GOAL := help
 
@@ -80,14 +80,18 @@ SIDECAR_IMAGE = docker.io/metacensus/worker-agents-sidecar:$(shell GOTOOLCHAIN=$
 SANDBOX_IMAGE = $(shell sed -n 's/^[[:space:]]*sandboxImage *= *"\([^"]*\)"/\1/p' $(LIBRARY)/lib/sandbox/v1/types.go)
 TEMPORAL_IMAGE = $(shell sed -n 's/^[[:space:]]*temporalImage *= *"\([^"]*\)"/\1/p' $(LIBRARY)/e2e/harness/harness.go)
 
-## images — build the sandbox and worker images, tagged per checkout
-# The sandbox image takes the repository's root as its context, for the engine it copies.
-images:
+## sandbox-image — build the sandbox image, tagged per checkout
+# Its context is the repository's root, for the engine it copies.
+sandbox-image:
 	@docker build -f extractpaper/sandbox.Dockerfile -t $(COMPARANDA_IMAGE) ..
+
+## images — build the sandbox and worker images, tagged per checkout
+images: sandbox-image
 	@docker build -f cmd/worker/Dockerfile -t $(WORKER_IMAGE) .
 
 ## test-integration — the e2e tests, on the library's published images at go.mod's version
-test-integration: images
+# The harness runs the workers in-process, so only the sandbox image is built.
+test-integration: sandbox-image
 	@test -n "$(SANDBOX_IMAGE)" -a -n "$(TEMPORAL_IMAGE)" || (echo 'could not read the harness images from $(LIBRARY)' && exit 1)
 	@for image in $(SIDECAR_IMAGE) $(SANDBOX_IMAGE) $(TEMPORAL_IMAGE); do docker pull $$image || exit 1; done
 	@docker build -t $(NODE_IMAGE) $(LIBRARY)/e2e/harness
