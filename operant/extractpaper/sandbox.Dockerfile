@@ -1,6 +1,5 @@
 # Built with the repository's root as its context.
-# The digest is a placeholder until library-agents v0.1.0 publishes sandbox-base.
-FROM docker.io/metacensus/sandbox-base:v0.1.0@sha256:0000000000000000000000000000000000000000000000000000000000000000
+FROM docker.io/metacensus/sandbox-base:v0.1.0@sha256:45fa2c05bf64f7971b1f9d970ac5621ccf0a51289d644b23ee86ff7855d9b116
 USER root
 # The engine: COPY leaves it owned by root, so the sandbox user cannot write it.
 COPY comparanda/scripts /opt/comparanda/scripts

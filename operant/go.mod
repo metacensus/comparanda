@@ -3,7 +3,7 @@ module github.com/metacensus/comparanda/operant
 go 1.27.5
 
 require (
-	github.com/metacensus/library-agents v0.0.0-20261214094243-bbc5ecc2f36c
+	github.com/metacensus/library-agents v0.1.0
 	github.com/moby/moby/api v1.56.1
 	github.com/stretchr/testify v1.12.1
 	github.com/testcontainers/testcontainers-go v0.45.0
