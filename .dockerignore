@@ -1,0 +1,7 @@
+# The sandbox image's context is the repository's root: send only the engine it copies.
+*
+!comparanda/scripts
+!comparanda/docs
+**/tests
+**/__pycache__
+**/*.pyc
