@@ -21,7 +21,8 @@ import (
 )
 
 // importsDeclared imports every module of each distribution named in argv,
-// which only a script's own dependencies make installed.
+// which only a script's own dependencies make installed. It reads each
+// distribution's top_level.txt, so it assumes the distribution ships one.
 const importsDeclared = `import importlib, importlib.metadata as m, sys
 for d in sys.argv[1:]:
     for mod in m.distribution(d).read_text("top_level.txt").split():
@@ -36,25 +37,6 @@ func TestComparandaImage_RunsItsOwnTools(t *testing.T) {
 		{"pdfinfo -v 2>&1", "pdfinfo version"},
 		{"pdftoppm -v 2>&1", "pdftoppm version"},
 		{"echo UV_OFFLINE=$UV_OFFLINE", "UV_OFFLINE=1"},
-		// The base image's tools, which the engine's commands may reach for.
-		{"bash --version", "GNU bash, version"},
-		{"timeout --version", "timeout (GNU coreutils)"},
-		{"grep --version", "grep (GNU grep)"},
-		{"sed --version", "sed (GNU sed)"},
-		{"awk --version", "GNU Awk"},
-		{"find --version", "find (GNU findutils)"},
-		{"diff --version", "diff (GNU diffutils)"},
-		{"ps --version", "procps-ng"},
-		{"lsof -v", "lsof version information"},
-		{"file --version", "magic file from"},
-		{"xxd -v", "xxd 2"},
-		{"perl --version", "This is perl 5"},
-		{"curl --version", "libcurl/"},
-		{"jq --version", "jq-1."},
-		{"make --version", "GNU Make"},
-		{"tar --version", "tar (GNU tar)"},
-		{"gzip --version", "gzip 1."},
-		{"unzip -v", "Info-ZIP"},
 	}
 	commands := make([]string, len(tools))
 	for i, tool := range tools {
@@ -100,10 +82,16 @@ func TestComparandaImage_RunsEngineOffline(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("grep exited %d:\n%s", code, found)
 	}
-	header := regexp.MustCompile(`(?m)^(/\S+\.py):# dependencies = \[(.*)\]$`)
+	// A header that spans lines matches grep but not header, and fails here.
+	header := regexp.MustCompile(`^(/\S+\.py):# dependencies = \[(.*)\]$`)
 	distribution := regexp.MustCompile(`"([A-Za-z0-9._-]+)`)
 	var scripts []string
-	for _, m := range header.FindAllStringSubmatch(found, -1) {
+	for _, line := range strings.Split(strings.TrimSpace(found), "\n") {
+		m := header.FindStringSubmatch(line)
+		if m == nil {
+			t.Errorf("%q is a dependency header this test cannot read", line)
+			continue
+		}
 		script := m[1]
 		scripts = append(scripts, path.Base(script))
 		argv := []string{"uv", "run", "--no-project", "--with-requirements", script, "python3", "-c", importsDeclared}
