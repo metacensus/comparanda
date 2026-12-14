@@ -55,6 +55,7 @@ If you change agent instructions, also describe in your pull request how you exe
 
 - Python, managed with uv.
   Do not add `pip install` steps to docs or scripts.
+- Go lives in the `operant/` module, and `make -C operant check` must pass before a pull request.
 - Tests use pytest and live next to the component (`comparanda/tests/`, `harness/tests/`, `comparanda/scripts/paper_prep/tests/`).
 - Follow the style of the surrounding code: type hints, `pathlib.Path`, small functions, and clear module docstrings.
 - Tools take explicit paths.
