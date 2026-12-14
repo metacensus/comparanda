@@ -1,7 +1,5 @@
 #!/usr/bin/env bash
 # The parts of the dev loop that need the host's tools; compose.yaml holds the rest.
-#   up     create the namespace, write .dev/kubeconfig for the infra container, start compose on the images dev-image built
-#   reset  terminate running Operants and sandboxes, delete their pods, start a fresh orchestrator
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

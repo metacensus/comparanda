@@ -1,5 +1,4 @@
 # The dev loop's Temporal dev server and three workers, in containers. `make dev` runs it.
-# The library's digests are placeholders until library-agents v0.1.0 publishes its images.
 name: comparanda
 
 services:

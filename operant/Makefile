@@ -112,7 +112,7 @@ dev: dev-check dev-image
 
 .NOTPARALLEL: dev
 
-## dev-check — Docker up, the docker-desktop cluster reachable, the model key, jq, ports 7233 and 8233 free
+## dev-check — refuse to start when the machine cannot run the loop
 dev-check:
 	@docker info >/dev/null 2>&1 || (echo 'Docker is not running; start Docker Desktop' && exit 1)
 	@v=$$(docker compose version --short 2>/dev/null) && printf '%s\n' 2.24.0 "$${v#v}" | sort -V -C || (echo 'docker compose 2.24 or later is not available; update Docker Desktop' && exit 1)
