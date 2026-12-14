@@ -59,7 +59,7 @@ lint: lint-proto-check
 	@GOTOOLCHAIN=$(GEN_TOOLCHAIN) $(TOOL_PATH) golangci-lint run ./...
 
 ## check — lint, tidy, proto freshness, unit tests, then library image tags
-# Prerequisites run in the order listed, so library-version.sh reports last.
+# The recipe runs after every prerequisite, even under -j, so library-version.sh reports last.
 check: lint tidy-check proto-check test
 	@scripts/library-version.sh
 
