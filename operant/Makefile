@@ -82,6 +82,7 @@ sandbox-image:
 	@docker build -f extractpaper/sandbox.Dockerfile -t $(COMPARANDA_IMAGE) ..
 
 ## docker-build — build the sandbox and worker images for this machine
+docker-build: COMPARANDA_IMAGE = metacensus/sandbox-comparanda:local
 docker-build: sandbox-image
 	@docker build -f cmd/worker/Dockerfile -t metacensus/worker-agents-comparanda-operant:local .
 
