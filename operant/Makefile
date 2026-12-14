@@ -59,7 +59,7 @@ lint: lint-proto-check
 	@GOTOOLCHAIN=$(GEN_TOOLCHAIN) $(TOOL_PATH) golangci-lint run ./...
 
 ## check — lint, tidy, proto freshness, unit tests, then library image tags
-# Prerequisites run in the order listed, so library-version.sh reports last.
+# The recipe runs after every prerequisite, even under -j, so library-version.sh reports last.
 check: lint tidy-check proto-check test
 	@scripts/library-version.sh
 
@@ -82,6 +82,7 @@ sandbox-image:
 	@docker build -f extractpaper/sandbox.Dockerfile -t $(COMPARANDA_IMAGE) ..
 
 ## docker-build — build the sandbox and worker images for this machine
+docker-build: COMPARANDA_IMAGE = metacensus/sandbox-comparanda:local
 docker-build: sandbox-image
 	@docker build -f cmd/worker/Dockerfile -t metacensus/worker-agents-comparanda-operant:local .
 

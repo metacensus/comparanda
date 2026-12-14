@@ -101,7 +101,7 @@ func check(charter *comparandav1.ExtractPaperCharter) error {
 			return fmt.Errorf("the fixture has no %s", p)
 		}
 	}
-	if info, _ := fs.Stat(fixture.Fixture, path.Join("project", charter.GetSchema())); !strings.HasPrefix(charter.GetSchema(), "schema/") || !info.Mode().IsRegular() {
+	if info, err := fs.Stat(fixture.Fixture, path.Join("project", charter.GetSchema())); err != nil || !strings.HasPrefix(charter.GetSchema(), "schema/") || !info.Mode().IsRegular() {
 		return fmt.Errorf("schema %q is not a file under schema/", charter.GetSchema())
 	}
 	return nil
