@@ -41,10 +41,19 @@ func TestCheck(t *testing.T) {
 			wantErr: "paper_id",
 		},
 		{name: "error - a bundle of another paper", charter: edited(func(c *comparandav1.ExtractPaperCharter) { c.Bundle = "data/processed/other" }), wantErr: "bundle"},
-		{name: "error - a paper the fixture lacks", charter: edited(func(c *comparandav1.ExtractPaperCharter) { c.PaperId, c.Bundle = "other", "data/processed/other" }), wantErr: "no data/processed/other"},
-		{name: "error - a PDF the fixture lacks", charter: edited(func(c *comparandav1.ExtractPaperCharter) { c.Pdf = "data/raw/pdfs/other.pdf" }), wantErr: "no data/raw/pdfs/other.pdf"},
+		{
+			name: "error - a paper the fixture lacks",
+			charter: edited(func(c *comparandav1.ExtractPaperCharter) {
+				c.PaperId, c.Bundle, c.Pdf = "other", "data/processed/other", "data/raw/pdfs/other.pdf"
+			}),
+			wantErr: "no data/processed/other",
+		},
+		{name: "error - a PDF of another paper", charter: edited(func(c *comparandav1.ExtractPaperCharter) { c.Pdf = "data/raw/pdfs/other.pdf" }), wantErr: "pdf"},
+		{name: "error - an empty PDF", charter: edited(func(c *comparandav1.ExtractPaperCharter) { c.Pdf = "" }), wantErr: "pdf"},
 		{name: "error - a schema leaving the root", charter: edited(func(c *comparandav1.ExtractPaperCharter) { c.Schema = "../schema/v001.yaml" }), wantErr: "not a path"},
-		{name: "error - an empty PDF", charter: edited(func(c *comparandav1.ExtractPaperCharter) { c.Pdf = "" }), wantErr: "not a path"},
+		{name: "error - a schema the fixture lacks", charter: edited(func(c *comparandav1.ExtractPaperCharter) { c.Schema = "schema/v002.yaml" }), wantErr: "no schema/v002.yaml"},
+		{name: "error - a schema outside schema/", charter: edited(func(c *comparandav1.ExtractPaperCharter) { c.Schema = c.Pdf }), wantErr: "not a file under schema/"},
+		{name: "error - the schema directory itself", charter: edited(func(c *comparandav1.ExtractPaperCharter) { c.Schema = "schema" }), wantErr: "not a file under schema/"},
 		{name: "success - the fixture's Charter", charter: fixtureCharter()},
 	}
 	for _, tt := range tests {
@@ -122,7 +131,7 @@ func TestPrepare(t *testing.T) {
 		name    string
 		charter *comparandav1.ExtractPaperCharter
 		// setupMock expects the sandbox's calls, and records what Send was given.
-		setupMock func(commands *sandboxmocks.MockCommandsActivities, sent *[]*sandboxv1.SendArgs)
+		setupMock func(env *testsuite.TestWorkflowEnvironment, commands *sandboxmocks.MockCommandsActivities, sent *[]*sandboxv1.SendArgs)
 		wantSent  bool
 		wantErr   string
 	}{
@@ -134,7 +143,7 @@ func TestPrepare(t *testing.T) {
 		{
 			name:    "error - a Run that fails",
 			charter: fixtureCharter(),
-			setupMock: func(commands *sandboxmocks.MockCommandsActivities, _ *[]*sandboxv1.SendArgs) {
+			setupMock: func(_ *testsuite.TestWorkflowEnvironment, commands *sandboxmocks.MockCommandsActivities, _ *[]*sandboxv1.SendArgs) {
 				commands.EXPECT().Run(mock.Anything, mock.Anything).
 					Return(nil, temporal.NewNonRetryableApplicationError(errUnreachable.Error(), "", errUnreachable)).Once()
 			},
@@ -143,7 +152,7 @@ func TestPrepare(t *testing.T) {
 		{
 			name:    "error - an unpack that exits non-zero",
 			charter: fixtureCharter(),
-			setupMock: func(commands *sandboxmocks.MockCommandsActivities, sent *[]*sandboxv1.SendArgs) {
+			setupMock: func(_ *testsuite.TestWorkflowEnvironment, commands *sandboxmocks.MockCommandsActivities, sent *[]*sandboxv1.SendArgs) {
 				commands.EXPECT().Run(mock.Anything, mock.Anything).Return(&sandboxv1.RunResult{Process: "p1", State: &execdv1.State{Status: execdv1.Status_STATUS_RUNNING}}, nil).Once()
 				commands.EXPECT().Send(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, in *sandboxv1.SendInput) (*sandboxv1.OutputResult, error) {
 					*sent = append(*sent, in.GetArgs())
@@ -156,7 +165,7 @@ func TestPrepare(t *testing.T) {
 		{
 			name:    "success - Sends join to the archive and the last closes stdin",
 			charter: fixtureCharter(),
-			setupMock: func(commands *sandboxmocks.MockCommandsActivities, sent *[]*sandboxv1.SendArgs) {
+			setupMock: func(_ *testsuite.TestWorkflowEnvironment, commands *sandboxmocks.MockCommandsActivities, sent *[]*sandboxv1.SendArgs) {
 				commands.EXPECT().Run(mock.Anything, mock.MatchedBy(func(in *sandboxv1.RunInput) bool {
 					return in.GetArgs().GetCommand() == unpack && in.GetArgs().GetInteractive() && in.GetArgs().GetBackground()
 				})).RunAndReturn(func(ctx context.Context, in *sandboxv1.RunInput) (*sandboxv1.RunResult, error) {
@@ -178,6 +187,24 @@ func TestPrepare(t *testing.T) {
 			},
 			wantSent: true,
 		},
+		{
+			name:    "error - an unpack past its deadline is stopped, and fails for good",
+			charter: fixtureCharter(),
+			setupMock: func(env *testsuite.TestWorkflowEnvironment, commands *sandboxmocks.MockCommandsActivities, sent *[]*sandboxv1.SendArgs) {
+				commands.EXPECT().Run(mock.Anything, mock.Anything).Return(&sandboxv1.RunResult{Process: "p1", State: &execdv1.State{Status: execdv1.Status_STATUS_RUNNING}}, nil).Once()
+				commands.EXPECT().Send(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, in *sandboxv1.SendInput) (*sandboxv1.OutputResult, error) {
+					*sent = append(*sent, in.GetArgs())
+					return &sandboxv1.OutputResult{State: &execdv1.State{Status: execdv1.Status_STATUS_RUNNING}}, nil
+				})
+				// The one wait runs out at the deadline.
+				env.OnActivity(sandboxv1.OutputActivityName, mock.Anything, mock.Anything).
+					Return(&sandboxv1.OutputResult{State: &execdv1.State{Status: execdv1.Status_STATUS_RUNNING}}, nil).After(unpackDeadline).Once()
+				commands.EXPECT().Stop(mock.Anything, mock.MatchedBy(func(in *sandboxv1.StopArgs) bool { return in.GetProcess() == "p1" })).
+					Return(&sandboxv1.StopResult{}, nil).Once()
+			},
+			wantSent: true,
+			wantErr:  "timed out after 10m (type: UnpackTimeout, retryable: false)",
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -187,7 +214,7 @@ func TestPrepare(t *testing.T) {
 			sandboxv1.RegisterCommandsActivities(env, commands)
 			var sent []*sandboxv1.SendArgs
 			if tt.setupMock != nil {
-				tt.setupMock(commands, &sent)
+				tt.setupMock(env, commands, &sent)
 			}
 
 			env.ExecuteWorkflow(prepareWorkflow, tt.charter)

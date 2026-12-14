@@ -6,7 +6,7 @@ Small, focused contributions with tests are the easiest to review.
 
 ## What belongs in this repository
 
-This repository holds **system code only**: the inner-loop agents, hooks, and scripts (`comparanda/`), the calibration harness (`harness/`), the paper-prep preprocessor (`comparanda/scripts/paper_prep/`), and cross-cutting docs (`docs/`).
+This repository holds **system code only**: the inner-loop agents, hooks, and scripts (`comparanda/`), the calibration harness (`harness/`), the paper-prep preprocessor (`comparanda/scripts/paper_prep/`), the ExtractPaper Operant (`operant/`), and cross-cutting docs (`docs/`).
 
 In scope:
 

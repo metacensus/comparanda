@@ -9,6 +9,7 @@ import (
 	"path"
 	"regexp"
 	"strings"
+	"time"
 
 	"go.temporal.io/sdk/temporal"
 	"go.temporal.io/sdk/workflow"
@@ -22,8 +23,12 @@ import (
 
 const (
 	// unpack clears the project first, so a retry after a partial unpack starts clean.
-	unpack      = "rm -rf /workspace/project && base64 -d | tar -x -C /workspace"
-	piece       = 256 << 10
+	unpack = "rm -rf /workspace/project && base64 -d | tar -x -C /workspace"
+	// piece is each Send's share of the encoded archive.
+	piece = 256 << 10
+	// unpackDeadline bounds the unpack: past it, its process is stopped and Prepare fails.
+	unpackDeadline = 10 * time.Minute
+	// waitSeconds is each Output call's wait, cut to the deadline and to Output's own.
 	waitSeconds = 600
 )
 
@@ -43,6 +48,7 @@ func prepare(ctx workflow.Context, charter *comparandav1.ExtractPaperCharter, le
 	encoded := base64.StdEncoding.EncodeToString(tarball)
 
 	queue := lease.GetTaskQueue()
+	deadline := workflow.Now(ctx).Add(unpackDeadline)
 	run, err := sandboxv1.Run(ctx, &sandboxv1.RunInput{Args: &sandboxv1.RunArgs{Command: unpack, Interactive: true, Background: true}},
 		sandboxv1.NewRunActivityOptions().WithTaskQueue(queue))
 	if err != nil {
@@ -60,7 +66,12 @@ func prepare(ctx workflow.Context, charter *comparandav1.ExtractPaperCharter, le
 		output = append(output, sent.GetOutput())
 	}
 	for state.GetStatus() == execdv1.Status_STATUS_RUNNING {
-		o, err := sandboxv1.Output(ctx, &sandboxv1.OutputInput{Args: &sandboxv1.OutputArgs{Process: run.GetProcess(), Wait: waitSeconds}, Since: cursor},
+		if !workflow.Now(ctx).Before(deadline) {
+			_, err := sandboxv1.Stop(ctx, &sandboxv1.StopArgs{Process: run.GetProcess()}, sandboxv1.NewStopActivityOptions().WithTaskQueue(queue))
+			return temporal.NewNonRetryableApplicationError(fmt.Sprintf("unpacking the fixture timed out after %.0fm", unpackDeadline.Minutes()), "UnpackTimeout", err)
+		}
+		wait := max(1, min(waitSeconds, uint32(deadline.Sub(workflow.Now(ctx)).Seconds())))
+		o, err := sandboxv1.Output(ctx, &sandboxv1.OutputInput{Args: &sandboxv1.OutputArgs{Process: run.GetProcess(), Wait: wait}, Since: cursor},
 			sandboxv1.NewOutputActivityOptions().WithTaskQueue(queue))
 		if err != nil {
 			return err
@@ -82,6 +93,9 @@ func check(charter *comparandav1.ExtractPaperCharter) error {
 	if want := path.Join("data/processed", charter.GetPaperId()); charter.GetBundle() != want {
 		return fmt.Errorf("bundle %q is not %s", charter.GetBundle(), want)
 	}
+	if want := path.Join("data/raw/pdfs", charter.GetPaperId()+".pdf"); charter.GetPdf() != want {
+		return fmt.Errorf("pdf %q is not %s", charter.GetPdf(), want)
+	}
 	for _, p := range []string{charter.GetBundle(), charter.GetPdf(), charter.GetSchema()} {
 		if !fs.ValidPath(p) {
 			return fmt.Errorf("%q is not a path in the project", p)
@@ -89,6 +103,9 @@ func check(charter *comparandav1.ExtractPaperCharter) error {
 		if _, err := fs.Stat(fixture.Fixture, path.Join("project", p)); err != nil {
 			return fmt.Errorf("the fixture has no %s", p)
 		}
+	}
+	if info, _ := fs.Stat(fixture.Fixture, path.Join("project", charter.GetSchema())); !strings.HasPrefix(charter.GetSchema(), "schema/") || !info.Mode().IsRegular() {
+		return fmt.Errorf("schema %q is not a file under schema/", charter.GetSchema())
 	}
 	return nil
 }
