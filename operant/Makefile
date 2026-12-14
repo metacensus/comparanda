@@ -1,4 +1,4 @@
-.PHONY: help install-tools proto lint-proto-check fmt vet test tidy-check lint check docker-build
+.PHONY: help install-tools proto proto-check lint-proto-check fmt test tidy-check lint check docker-build
 
 .DEFAULT_GOAL := help
 
@@ -31,6 +31,10 @@ install-tools:
 proto: install-tools
 	@$(TOOL_PATH) buf generate
 
+## proto-check — regenerate, then fail if gen/ or proto/ differs from git
+proto-check: proto
+	@test -z "$$(git status --porcelain -- gen proto | tee /dev/stderr)" || (echo 'proto gen dirty; run make proto' && exit 1)
+
 ## lint-proto-check — buf lint and format check
 lint-proto-check: install-tools
 	@$(TOOL_PATH) buf lint
@@ -39,10 +43,6 @@ lint-proto-check: install-tools
 ## fmt — rewrite with gofmt (skip gen/)
 fmt:
 	@gofmt -w $$(git ls-files -co --exclude-standard '*.go' | grep -v '^gen/')
-
-## vet — go vet
-vet:
-	@GOTOOLCHAIN=$(GEN_TOOLCHAIN) go vet ./...
 
 ## test — unit tests
 test:
@@ -53,17 +53,14 @@ tidy-check:
 	@GOTOOLCHAIN=$(GEN_TOOLCHAIN) go mod tidy
 	@git diff --exit-code -- go.mod go.sum || (echo 'go.mod dirty; run go mod tidy' && exit 1)
 
-## lint — proto lint, fmt check, vet, golangci-lint
+## lint — proto lint, fmt check, golangci-lint, whose standard set runs govet
 lint: lint-proto-check
 	@test -z "$$(gofmt -l $$(git ls-files -co --exclude-standard '*.go' | grep -v '^gen/') | tee /dev/stderr)"
-	@GOTOOLCHAIN=$(GEN_TOOLCHAIN) go vet ./...
 	@GOTOOLCHAIN=$(GEN_TOOLCHAIN) $(TOOL_PATH) golangci-lint run ./...
 
-## check — lint, tidy, proto freshness, unit tests, library image tags
-check: lint tidy-check
-	@$(TOOL_PATH) buf generate
-	@test -z "$$(git status --porcelain -- gen proto | tee /dev/stderr)" || (echo 'proto gen dirty; run make proto' && exit 1)
-	@GOTOOLCHAIN=$(GEN_TOOLCHAIN) go test ./...
+## check — lint, tidy, proto freshness, unit tests, then library image tags
+# Prerequisites run in the order listed, so library-version.sh reports last.
+check: lint tidy-check proto-check test
 	@scripts/library-version.sh
 
 ## docker-build — build the sandbox and worker images for this machine
