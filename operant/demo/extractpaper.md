@@ -24,13 +24,13 @@ Untimed; the first build takes the longest.
 | 1 | `cat operant/demo/extractpaper.json` | the Charter |
 | 2 | `ID=$(operant start ExtractPaper operant/demo/extractpaper.json)`, then `echo $ID` | `ExtractPaper-<YYYYMMDD-HHMMSS UTC>` |
 | 3 | open `http://localhost:8233/namespaces/comparanda/workflows/<ID>`, with `<ID>` the value `echo $ID` printed | the run's Event History: the sandbox lease, prepare's unpack, `agent.v1.CallModel` turns, and `sandbox.v1.Run`s carrying the Agent's commands |
-| 4 | the Event History, refreshed until it stops changing | asleep: Pending Activities 0, and a `1 day` timer, Summary `AwaitWithTimeout`, started after the last `CallModel` |
+| 4 | the Event History, refreshed until a `1 day` timer follows the last `CallModel` | asleep: Pending Activities 0, and a `1 day` timer, Summary `AwaitWithTimeout`, started after the last `CallModel` |
 | 5 | `POD=$(kubectl --context docker-desktop -n comparanda get pods -l app.kubernetes.io/name=sandbox -o name)`, then `echo $POD` | one `pod/sandbox-<id>` |
-| 6 | `docker compose -f operant/compose.yaml exec -T temporal temporal workflow show --address localhost:7233 --namespace comparanda -w $ID --output json \| jq -r '.. \| .data? \| strings \| @base64d' \| grep -c 'does not appear in any of its cited quotes'` | 0: no draft was rejected for a value missing from its quote, so do 6a · above 0: the builder rejected a draft, and a later gate passed; skip 6a |
+| 6 | `docker compose -f operant/compose.yaml exec -T temporal temporal workflow show --address localhost:7233 --namespace comparanda -w $ID --output json \| jq -r '.. \| .data? \| strings \| @base64d' \| grep -c 'does not appear in any of its cited quotes'` | 0: no draft was rejected for a value missing from its quote, so do 6a · above 0: the builder rejected a draft; skip 6a |
 | 7 | `operant result $ID` | JSON: `output` with a `summary`, and `artifacts` holding the extraction file's path |
 | 8 | `kubectl --context docker-desktop -n comparanda exec $POD -c sandbox -- cat <path>`, the path from step 7 | the extraction's rows, then the engine's meta line |
 | 9 | `operant send $ID "Amend the summary to say which values the paper does not state."` | no other output, exit 0 |
-| 10 | the Event History, refreshed until it stops changing | a `Message` signal, one or more `agent.v1.CallModel` turns and the gate's `sandbox.v1.Run` again, then asleep again, as in step 4 |
+| 10 | the Event History, refreshed until a `1 day` timer follows the last `CallModel` | a `Message` signal, one or more `agent.v1.CallModel` turns and the gate's `sandbox.v1.Run` again, then asleep again, as in step 4 |
 | 11 | `operant result $ID` | the same `artifacts`, its `summary` now amended |
 
 ### 6a · The seeded miss, by hand

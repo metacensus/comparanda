@@ -54,6 +54,7 @@ reset() {
   done
   kc delete pod -n "$NAMESPACE" -l app.kubernetes.io/name=sandbox --ignore-not-found
   docker compose run --rm orchestrator >/dev/null
+  echo "sandboxes started"
 }
 
 case "${1:-}" in
