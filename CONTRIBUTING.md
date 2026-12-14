@@ -6,7 +6,7 @@ Small, focused contributions with tests are the easiest to review.
 
 ## What belongs in this repository
 
-This repository holds **system code only**: the inner-loop agents, hooks, and scripts (`comparanda/`), the calibration harness (`harness/`), the paper-prep preprocessor (`comparanda/scripts/paper_prep/`), and cross-cutting docs (`docs/`).
+This repository holds **system code only**: the inner-loop agents, hooks, and scripts (`comparanda/`), the calibration harness (`harness/`), the paper-prep preprocessor (`comparanda/scripts/paper_prep/`), the ExtractPaper Operant (`operant/`), and cross-cutting docs (`docs/`).
 
 In scope:
 
@@ -19,6 +19,7 @@ Out of scope:
 
 - **Domain data.**
   Schemas, surveys, extractions, normalization tables, critiques, gold standards, PDFs, bundles, and run history belong in a domain superproject (see [`docs/domain-superproject.md`](./docs/domain-superproject.md)), not here.
+  The one exception is the ExtractPaper Operant's fixture in `operant/testdata/fixture/`: a single open-access CC BY 4.0 paper with its bundle and two draft build scripts, beside its attribution and licence; no other paper or bundle belongs here.
 - Domain-specific vocabulary or rules in the shared agent instructions.
   Those belong in a domain's own `domain/*_ref.md` files.
 - Changes that move Comparanda past its [responsibility boundary](./README.md#responsibility-boundary), such as choosing research questions, making eligibility decisions, or selecting statistical models.
@@ -54,6 +55,7 @@ If you change agent instructions, also describe in your pull request how you exe
 
 - Python, managed with uv.
   Do not add `pip install` steps to docs or scripts.
+- Go lives in the `operant/` module, and `make -C operant check` must pass before a pull request.
 - Tests use pytest and live next to the component (`comparanda/tests/`, `harness/tests/`, `comparanda/scripts/paper_prep/tests/`).
 - Follow the style of the surrounding code: type hints, `pathlib.Path`, small functions, and clear module docstrings.
 - Tools take explicit paths.
