@@ -74,6 +74,7 @@ Comparanda discovers the schema from the papers and extracts at a granularity th
 Research software under active development, built on its first domain: DPYD pharmacogenomics (gene variants that predict severe toxicity from fluoropyrimidine chemotherapy).
 Recent runs were executed mostly with GLM 5.3 Flash.
 A port of the pipeline to [Temporal](https://temporal.io/) is in progress.
+Its first step, one agent extracting one paper in a sandbox, is the ExtractPaper Operant in `operant/`, built on [library-agents](https://github.com/metacensus/library-agents).
 
 Considerations:
 
@@ -192,6 +193,7 @@ See [`docs/domain-superproject.md`](./docs/domain-superproject.md) for the path 
 CLAUDE.md            setup walkthrough and routing for Claude Code
 comparanda/          extraction pipeline: agents, hooks, scripts, contracts, tests
 harness/             prompt-improvement harness: agents, guard hook, eval tooling, tests
+operant/             ExtractPaper Operant: a Go module, its sandbox image, its test fixture
 docs/                getting started, domain repositories, paper_prep, design notes
 ```
 
@@ -203,6 +205,7 @@ None of the suites call a model.
 cd comparanda && uv run --with pytest --with pymupdf pytest tests   # pipeline
 cd harness && uv run pytest                                           # harness
 cd comparanda/scripts/paper_prep && uv run pytest                     # paper_prep
+make -C operant check                                                 # ExtractPaper Operant
 ```
 
 ## Contributing

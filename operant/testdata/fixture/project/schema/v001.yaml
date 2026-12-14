@@ -1,0 +1,20 @@
+schema_version: v001
+domain: stroke_dysphagia
+identity_dimensions:
+  - field: pmid
+  - field: intervention_raw
+  - field: outcome_raw
+  - field: comparison_group_raw
+fields:
+  - name: pmid
+    type: integer
+  - name: intervention_raw
+    type: string
+  - name: outcome_raw
+    type: string
+  - name: comparison_group_raw
+    type: string
+  - name: n_events
+    type: integer
+  - name: n_total
+    type: integer

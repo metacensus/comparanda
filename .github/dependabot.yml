@@ -16,6 +16,32 @@ updates:
       uv-paper-prep:
         applies-to: version-updates
         patterns: ["*"]
+  # A library bump moves go.mod and the library's image tags together, by hand.
+  - package-ecosystem: gomod
+    directory: /operant
+    schedule:
+      interval: weekly
+    ignore:
+      - dependency-name: github.com/metacensus/library-agents
+    groups:
+      gomod-operant:
+        applies-to: version-updates
+        patterns: ["*"]
+  - package-ecosystem: docker
+    directories:
+      - /operant/extractpaper
+      - /operant/cmd/worker
+    schedule:
+      interval: weekly
+    ignore:
+      - dependency-name: metacensus/worker-agents-sandboxes
+      - dependency-name: metacensus/worker-agents-infra
+      - dependency-name: metacensus/worker-agents-sidecar
+      - dependency-name: metacensus/sandbox-base
+    groups:
+      docker-operant:
+        applies-to: version-updates
+        patterns: ["*"]
   - package-ecosystem: github-actions
     directory: /
     schedule:

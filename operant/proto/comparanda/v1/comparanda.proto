@@ -1,0 +1,26 @@
+syntax = "proto3";
+
+package comparanda.v1;
+
+option go_package = "github.com/metacensus/comparanda/operant/gen/comparanda/v1;comparandav1";
+
+// ExtractPaperCharter names one paper's files in a Comparanda project, as the
+// engine's build wrapper takes them. Paths are relative to the project root:
+// bundle is data/processed/<paper_id>, pdf data/raw/pdfs/<paper_id>.pdf, and
+// schema schema/v001.yaml.
+message ExtractPaperCharter {
+  reserved 5, 6;
+  reserved "engine_commit", "relevant_assets";
+
+  string paper_id = 1;
+  string bundle = 2;
+  string pdf = 3;
+  string schema = 4;
+}
+
+// Extraction is what the Agent finishes with; the extraction file itself is
+// the Result's artifact.
+message Extraction {
+  // summary is the rows written, and what the paper does not state.
+  string summary = 1;
+}

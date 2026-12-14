@@ -27,6 +27,7 @@ tasks.
 
 - **Run extraction or iterate a schema:** `cd comparanda/` and follow
   `comparanda/CLAUDE.md`. Use `comparanda/AGENT_INDEX.md` for agent contracts.
+- **Build or test the ExtractPaper Operant:** `cd operant/` and run `make check`; it is a Go module on [library-agents](https://github.com/metacensus/library-agents).
 - **Calibrate against a gold standard:** `cd harness/` and follow
   `harness/CLAUDE.md`. Use `harness/AGENT_INDEX.md` for evaluation artifacts.
 - **Understand repository composition:** read `docs/domain-superproject.md`.

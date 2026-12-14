@@ -1,0 +1,1 @@
+The study was performed in line with the principles of the Declaration of Helsinki. Approval was granted by the local ethics committee at the University of Münster. Informed consent was obtained from all patients, or their legal representative in case the patient's communication was impaired.
