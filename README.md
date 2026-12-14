@@ -193,7 +193,7 @@ See [`docs/domain-superproject.md`](./docs/domain-superproject.md) for the path 
 CLAUDE.md            setup walkthrough and routing for Claude Code
 comparanda/          extraction pipeline: agents, hooks, scripts, contracts, tests
 harness/             prompt-improvement harness: agents, guard hook, eval tooling, tests
-operant/             ExtractPaper Operant: a Go module, its sandbox image, its test fixture
+operant/             ExtractPaper Operant: a Go module, its sandbox image, its test fixture, its e2e tests
 docs/                getting started, domain repositories, paper_prep, design notes
 ```
 
@@ -206,6 +206,7 @@ cd comparanda && uv run --with pytest --with pymupdf pytest tests   # pipeline
 cd harness && uv run pytest                                           # harness
 cd comparanda/scripts/paper_prep && uv run pytest                     # paper_prep
 make -C operant check                                                 # ExtractPaper Operant
+make -C operant test-integration                                      # its trial, in Docker
 ```
 
 ## Contributing
