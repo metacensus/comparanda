@@ -13,7 +13,7 @@ Untimed; the first build takes the longest.
 |---|---|---|
 | 0.1 | `docker pull alpine:3.25` | completes; a hang stops the whole loop |
 | 0.2 | `go version` | a `go version go1.` line |
-| 0.3 | `operant() { TEMPORAL_NAMESPACE=comparanda go run github.com/metacensus/library-agents/cmd/operant@v0.0.0-20261214094243-bbc5ecc2f36c "$@"; }`, then `operant` | `usage: operant start <Name> <charter.json> ...`, once the CLI is built |
+| 0.3 | `operant() { TEMPORAL_NAMESPACE=comparanda go run github.com/metacensus/library-agents/cmd/operant@v0.1.0 "$@"; }`, then `operant` | `usage: operant start <Name> <charter.json> ...`, once the CLI is built |
 | 0.4 | `make -C operant dev`, in a terminal of its own | the workers log `polling task queue` |
 | 0.5 | `make -C operant dev-reset`, in a second terminal, after 0.4's workers poll | exits 0; each leftover Operant and sandbox, and the orchestrator `sandboxes`, prints `<id> terminated`, then a fresh orchestrator starts |
 

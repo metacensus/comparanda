@@ -55,7 +55,7 @@ services:
     restart: on-failure
 
   sandboxes:
-    image: docker.io/metacensus/worker-agents-sandboxes:v0.0.0-20261214094243-bbc5ecc2f36c@sha256:0000000000000000000000000000000000000000000000000000000000000000
+    image: docker.io/metacensus/worker-agents-sandboxes:v0.1.0@sha256:d65eac393876c6cb9030a9961dda02e4855c6c4272a852248df0beb903b81d50
     env_file:
       - dev/sandboxes.env
     environment:
@@ -74,7 +74,7 @@ services:
 
   # The only container with cluster credentials: the kubeconfig `make dev` writes.
   infra:
-    image: docker.io/metacensus/worker-agents-infra:v0.0.0-20261214094243-bbc5ecc2f36c@sha256:0000000000000000000000000000000000000000000000000000000000000000
+    image: docker.io/metacensus/worker-agents-infra:v0.1.0@sha256:77e114123216cc048e495006bee1cfded77cbe7fa53f919a4f62cdc0829d4ba9
     env_file:
       - dev/infra.env
     environment:
