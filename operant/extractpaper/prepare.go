@@ -24,12 +24,10 @@ import (
 const (
 	// unpack clears the project first, so a retry after a partial unpack starts clean.
 	unpack = "rm -rf /workspace/project && base64 -d | tar -x -C /workspace"
-	// piece is each Send's share of the encoded archive.
-	piece = 256 << 10
+	piece  = 256 << 10
 	// unpackDeadline bounds the unpack: past it, its process is stopped and Prepare fails.
 	unpackDeadline = 10 * time.Minute
-	// waitSeconds is each Output call's wait, cut to the deadline and to Output's own.
-	waitSeconds = 600
+	waitSeconds    = 600
 )
 
 // paperID bounds what the gate's template puts in a shell line.
@@ -85,7 +83,6 @@ func prepare(ctx workflow.Context, charter *comparandav1.ExtractPaperCharter, le
 	return nil
 }
 
-// check refuses a Charter the fixture does not serve.
 func check(charter *comparandav1.ExtractPaperCharter) error {
 	if !paperID.MatchString(charter.GetPaperId()) {
 		return fmt.Errorf("paper_id %q is not %s", charter.GetPaperId(), paperID)
@@ -96,10 +93,10 @@ func check(charter *comparandav1.ExtractPaperCharter) error {
 	if want := path.Join("data/raw/pdfs", charter.GetPaperId()+".pdf"); charter.GetPdf() != want {
 		return fmt.Errorf("pdf %q is not %s", charter.GetPdf(), want)
 	}
+	if !fs.ValidPath(charter.GetSchema()) {
+		return fmt.Errorf("schema %q is not a path in the project", charter.GetSchema())
+	}
 	for _, p := range []string{charter.GetBundle(), charter.GetPdf(), charter.GetSchema()} {
-		if !fs.ValidPath(p) {
-			return fmt.Errorf("%q is not a path in the project", p)
-		}
 		if _, err := fs.Stat(fixture.Fixture, path.Join("project", p)); err != nil {
 			return fmt.Errorf("the fixture has no %s", p)
 		}

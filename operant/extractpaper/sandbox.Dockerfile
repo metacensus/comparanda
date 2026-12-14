@@ -1,5 +1,4 @@
-# Built with the repository's root as its context:
-#   docker build -f operant/extractpaper/sandbox.Dockerfile .
+# Built with the repository's root as its context.
 # The digest is a placeholder until library-agents v0.1.0 publishes sandbox-base.
 FROM docker.io/metacensus/sandbox-base:v0.1.0@sha256:0000000000000000000000000000000000000000000000000000000000000000
 USER root
