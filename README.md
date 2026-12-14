@@ -193,7 +193,7 @@ See [`docs/domain-superproject.md`](./docs/domain-superproject.md) for the path 
 CLAUDE.md            setup walkthrough and routing for Claude Code
 comparanda/          extraction pipeline: agents, hooks, scripts, contracts, tests
 harness/             prompt-improvement harness: agents, guard hook, eval tooling, tests
-operant/             ExtractPaper Operant: a Go module, its sandbox image, its test fixture, its e2e tests
+operant/             ExtractPaper Operant: a Go module, its sandbox image, its test fixture, its e2e tests, its dev loop and demo
 docs/                getting started, domain repositories, paper_prep, design notes
 ```
 

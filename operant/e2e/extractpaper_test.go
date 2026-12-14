@@ -9,6 +9,8 @@ import (
 	"strings"
 	"testing"
 
+	"google.golang.org/protobuf/encoding/protojson"
+
 	"github.com/metacensus/library-agents/e2e/harness"
 
 	comparandav1 "github.com/metacensus/comparanda/operant/gen/comparanda/v1"
@@ -40,14 +42,18 @@ func TestExtractPaper_ExtractsTheFixturePaper(t *testing.T) {
 		With("output", map[string]any{"summary": summary}).
 		With("artifacts", []string{artifact})
 
+	charterJSON, err := os.ReadFile("../demo/extractpaper.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	charter := &comparandav1.ExtractPaperCharter{}
+	if err := protojson.Unmarshal(charterJSON, charter); err != nil {
+		t.Fatal(err)
+	}
+
 	s := harness.New(t)
 	s.Offline()
-	run := s.Operant("ExtractPaper", &comparandav1.ExtractPaperCharter{
-		PaperId: paper,
-		Bundle:  "data/processed/" + paper,
-		Pdf:     "data/raw/pdfs/" + paper + ".pdf",
-		Schema:  "schema/v001.yaml",
-	}, draft("rejected.py"), finish, draft("repaired.py"), finish)
+	run := s.Operant("ExtractPaper", charter, draft("rejected.py"), finish, draft("repaired.py"), finish)
 	res := harness.Asleep[*comparandav1.Extraction](run)
 	id := run.SandboxID()
 

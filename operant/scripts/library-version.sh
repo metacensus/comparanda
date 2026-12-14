@@ -1,5 +1,5 @@
 #!/bin/bash
-# A library bump moves go.mod and the library's image tags together: fail on any tag under operant/ that go.mod's library-agents version does not name, and on any digest still the zero placeholder.
+# A library bump moves go.mod, the library's image tags and its operant CLI together: fail on any tag or `go run` version under operant/ that go.mod's library-agents version does not name, and on any digest still the zero placeholder.
 
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -22,4 +22,12 @@ if [ -n "$zeros" ]; then
     echo "digests still the zero placeholder:" >&2
     echo "$zeros" >&2
 fi
-[ -z "$stale$zeros" ]
+
+# Every go run of the library's operant CLI, as path:line:module@version.
+cli='github\.com/metacensus/library-agents/cmd/operant@[A-Za-z0-9_.-]+'
+clis=$(grep -rnIoE --exclude-dir=.bin "$cli" . | grep -vE "@${want//./\\.}\$" || true)
+if [ -n "$clis" ]; then
+    echo "library-agents/cmd/operant versions differ from go.mod's library-agents $want:" >&2
+    echo "$clis" >&2
+fi
+[ -z "$stale$zeros$clis" ]

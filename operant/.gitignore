@@ -1,1 +1,4 @@
 .bin/
+# The model key, and the kubeconfig make dev writes.
+*.local.env
+.dev/
