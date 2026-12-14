@@ -1,7 +1,7 @@
 # Built with the repository's root as its context:
 #   docker build -f operant/extractpaper/sandbox.Dockerfile .
-# The digest is a placeholder until library-agents v0.1.1 publishes sandbox-base.
-FROM docker.io/metacensus/sandbox-base:v0.1.1@sha256:0000000000000000000000000000000000000000000000000000000000000000
+# The digest is a placeholder until library-agents v0.1.0 publishes sandbox-base.
+FROM docker.io/metacensus/sandbox-base:v0.1.0@sha256:0000000000000000000000000000000000000000000000000000000000000000
 USER root
 # The engine: COPY leaves it owned by root, so the sandbox user cannot write it.
 COPY comparanda/scripts /opt/comparanda/scripts
