@@ -77,7 +77,6 @@ func TestComparandaImage_RunsEngineOffline(t *testing.T) {
 		return code, string(printed)
 	}
 
-	// The scripts in the image, each as path:header.
 	code, found := run(t, "grep", "-rH", "--include=*.py", "^# dependencies = \\[", "/opt/comparanda/scripts")
 	if code != 0 {
 		t.Fatalf("grep exited %d:\n%s", code, found)

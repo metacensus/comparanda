@@ -1,4 +1,4 @@
-.PHONY: help install-tools proto lint-proto-check fmt vet test tidy-check lint check sandbox-image images test-integration kata-fc
+.PHONY: help install-tools proto lint-proto-check fmt vet test tidy-check lint check sandbox-image docker-build test-integration kata-fc
 
 .DEFAULT_GOAL := help
 
@@ -69,25 +69,24 @@ check: lint tidy-check
 # Tagged per checkout, so worktrees testing at once never load each other's images.
 TAG = test-$(shell printf %s '$(abspath ..)' | cksum | cut -d' ' -f1)
 COMPARANDA_IMAGE = metacensus/sandbox-comparanda:$(TAG)
-WORKER_IMAGE = metacensus/worker-agents-comparanda-operant:$(TAG)
 NODE_IMAGE = metacensus/e2e-node:$(TAG)
 
 # The library at go.mod's version, downloaded so it has a directory, and the images its harness loads and starts.
 # The sidecar is tagged go.mod's version, the rule scripts/library-version.sh holds every library image to.
-LIBRARY = $(shell GOTOOLCHAIN=$(GEN_TOOLCHAIN) go mod download github.com/metacensus/library-agents && \
-	GOTOOLCHAIN=$(GEN_TOOLCHAIN) go list -m -f '{{.Dir}}' github.com/metacensus/library-agents)
-SIDECAR_IMAGE = docker.io/metacensus/worker-agents-sidecar:$(shell GOTOOLCHAIN=$(GEN_TOOLCHAIN) go list -m -f '{{.Version}}' github.com/metacensus/library-agents)
-SANDBOX_IMAGE = $(shell sed -n 's/^[[:space:]]*sandboxImage *= *"\([^"]*\)"/\1/p' $(LIBRARY)/lib/sandbox/v1/types.go)
-TEMPORAL_IMAGE = $(shell sed -n 's/^[[:space:]]*temporalImage *= *"\([^"]*\)"/\1/p' $(LIBRARY)/e2e/harness/harness.go)
+# Each runs its shell once, on its first use, so targets that use none run none.
+LIBRARY = $(eval LIBRARY := $$(shell GOTOOLCHAIN=$(GEN_TOOLCHAIN) go mod download github.com/metacensus/library-agents && \
+	GOTOOLCHAIN=$(GEN_TOOLCHAIN) go list -m -f '{{.Dir}}' github.com/metacensus/library-agents))$(LIBRARY)
+SIDECAR_IMAGE = $(eval SIDECAR_IMAGE := docker.io/metacensus/worker-agents-sidecar:$$(shell GOTOOLCHAIN=$(GEN_TOOLCHAIN) go list -m -f '{{.Version}}' github.com/metacensus/library-agents))$(SIDECAR_IMAGE)
+SANDBOX_IMAGE = $(eval SANDBOX_IMAGE := $$(shell sed -n 's/^[[:space:]]*sandboxImage *= *"\([^"]*\)"/\1/p' $(LIBRARY)/lib/sandbox/v1/types.go))$(SANDBOX_IMAGE)
+TEMPORAL_IMAGE = $(eval TEMPORAL_IMAGE := $$(shell sed -n 's/^[[:space:]]*temporalImage *= *"\([^"]*\)"/\1/p' $(LIBRARY)/e2e/harness/harness.go))$(TEMPORAL_IMAGE)
 
 ## sandbox-image — build the sandbox image, tagged per checkout
-# Its context is the repository's root, for the engine it copies.
 sandbox-image:
 	@docker build -f extractpaper/sandbox.Dockerfile -t $(COMPARANDA_IMAGE) ..
 
-## images — build the sandbox and worker images, tagged per checkout
-images: sandbox-image
-	@docker build -f cmd/worker/Dockerfile -t $(WORKER_IMAGE) .
+## docker-build — build the sandbox and worker images for this machine
+docker-build: sandbox-image
+	@docker build -f cmd/worker/Dockerfile -t metacensus/worker-agents-comparanda-operant:local .
 
 ## test-integration — the e2e tests, on the library's published images at go.mod's version
 # The harness runs the workers in-process, so only the sandbox image is built.
