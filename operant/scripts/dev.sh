@@ -38,9 +38,21 @@ up() {
 # Terminates the orchestrator too, since editing its code leaves the old run
 # stuck on a nondeterminism error, then starts a fresh one.
 reset() {
+  local runs ids id out
   # An Operant's type is its own name, so Operants are found by their queue.
   for runs in "TaskQueue='operant'" "WorkflowType='sandbox.v1.Sandbox'" "WorkflowType='sandbox.v1.ReadWriteSandbox'" "WorkflowType='sandbox.v1.SandboxOrchestrator'"; do
-    tctl workflow terminate --query "$runs AND ExecutionStatus='Running'" --reason dev-reset --yes
+    # One at a time: a terminate by query starts a batch operation, and the
+    # server refuses a batch while another runs.
+    ids=$(tctl workflow list --query "$runs AND ExecutionStatus='Running'" --output jsonl | jq -r .execution.workflowId)
+    for id in $ids; do
+      # A workflow may close between the list and its terminate.
+      if out=$(tctl workflow terminate --workflow-id "$id" --reason dev-reset 2>&1); then
+        echo "$id terminated"
+      elif [[ $out != *"workflow execution already completed"* ]]; then
+        echo "$out" >&2
+        return 1
+      fi
+    done
   done
   kc delete pod -n "$NAMESPACE" -l app.kubernetes.io/name=sandbox --ignore-not-found
   docker compose run --rm orchestrator >/dev/null

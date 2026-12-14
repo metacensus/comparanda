@@ -18,3 +18,12 @@ if [ -n "$stale" ]; then
     echo "$stale" >&2
     exit 1
 fi
+
+# Every go run of the library's operant CLI, as path:line:module@version.
+cli='github\.com/metacensus/library-agents/cmd/operant@[A-Za-z0-9_.-]+'
+stale=$(grep -rnIoE --exclude-dir=.bin "$cli" . | grep -vE "@${want//./\\.}\$" || true)
+if [ -n "$stale" ]; then
+    echo "library-agents/cmd/operant versions differ from go.mod's library-agents $want:" >&2
+    echo "$stale" >&2
+    exit 1
+fi

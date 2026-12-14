@@ -1,5 +1,5 @@
 # The dev loop's Temporal dev server and three workers, in containers. `make dev` runs it.
-# The library's digests are placeholders until library-agents v0.1.1 publishes its images.
+# The library's digests are placeholders until library-agents v0.1.0 publishes its images.
 name: comparanda
 
 services:
@@ -39,7 +39,8 @@ services:
       dockerfile: cmd/worker/Dockerfile
     env_file:
       - dev/operant.env
-      - dev/operant.local.env
+      - path: dev/operant.local.env
+        required: false
     environment:
       TEMPORAL_ADDRESS: temporal:7233
     depends_on:
