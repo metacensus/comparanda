@@ -7,8 +7,6 @@ import (
 	"testing"
 )
 
-// base is the library's base image at a release tag, by digest; scripts/library-version.sh
-// holds the tag to go.mod's library-agents version.
 var base = regexp.MustCompile(`^FROM docker\.io/metacensus/sandbox-base:(v\d+\.\d+\.\d+)@sha256:[0-9a-f]{64}$`)
 
 func TestSandboxDockerfile_HoldsWhatTheLibraryChartAssumes(t *testing.T) {

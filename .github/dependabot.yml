@@ -16,7 +16,7 @@ updates:
       uv-paper-prep:
         applies-to: version-updates
         patterns: ["*"]
-  # A library bump moves go.mod and the library's image tags together, by hand.
+  # operant/scripts/library-version.sh holds every library pin to go.mod; a bump moves them by hand.
   - package-ecosystem: gomod
     directory: /operant
     schedule:
@@ -34,9 +34,6 @@ updates:
     schedule:
       interval: weekly
     ignore:
-      - dependency-name: metacensus/worker-agents-sandboxes
-      - dependency-name: metacensus/worker-agents-infra
-      - dependency-name: metacensus/worker-agents-sidecar
       - dependency-name: metacensus/sandbox-base
     groups:
       docker-operant:

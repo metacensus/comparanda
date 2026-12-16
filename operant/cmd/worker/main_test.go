@@ -20,7 +20,6 @@ func (r *recorder) RegisterWorkflowWithOptions(w interface{}, options workflow.R
 	r.WorkflowRegistry.RegisterWorkflowWithOptions(w, options)
 }
 
-// Register panics on a refused definition or a repeated name; panicking here beats panicking at startup.
 func TestRegister(t *testing.T) {
 	r := &recorder{WorkflowRegistry: (&testsuite.WorkflowTestSuite{}).NewTestWorkflowEnvironment()}
 	register(r)

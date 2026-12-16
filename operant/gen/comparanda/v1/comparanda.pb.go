@@ -24,7 +24,7 @@ const (
 // ExtractPaperCharter names one paper's files in a Comparanda project, as the
 // engine's build wrapper takes them. Paths are relative to the project root:
 // bundle is data/processed/<paper_id>, pdf data/raw/pdfs/<paper_id>.pdf, and
-// schema schema/v001.yaml.
+// schema a file under schema/.
 type ExtractPaperCharter struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	PaperId       string                 `protobuf:"bytes,1,opt,name=paper_id,json=paperId,proto3" json:"paper_id,omitempty"`

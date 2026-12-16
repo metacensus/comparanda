@@ -4,6 +4,7 @@ package e2e
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"testing"
 
@@ -15,12 +16,17 @@ import (
 	"github.com/metacensus/comparanda/operant/extractpaper"
 )
 
-// make test-integration builds the comparanda image and sets COMPARANDA_IMAGE.
+var comparandaImage = os.Getenv("COMPARANDA_IMAGE")
+
 func TestMain(m *testing.M) {
+	if comparandaImage == "" {
+		fmt.Fprintln(os.Stderr, "COMPARANDA_IMAGE is unset; make test-integration builds and sets it")
+		os.Exit(1)
+	}
 	harness.Main(m, harness.App{
 		Operants: func(w worker.WorkflowRegistry) { operant.Register(w, extractpaper.ExtractPaper) },
 		Types: func(context.Context, harness.Env) ([]harness.Type, error) {
-			return []harness.Type{{Name: extractpaper.SandboxType, Image: os.Getenv("COMPARANDA_IMAGE")}}, nil
+			return []harness.Type{{Name: extractpaper.SandboxType, Image: comparandaImage}}, nil
 		},
 	})
 }

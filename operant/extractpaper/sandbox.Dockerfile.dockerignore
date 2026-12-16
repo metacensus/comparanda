@@ -1,0 +1,6 @@
+*
+!comparanda/scripts
+!comparanda/docs
+**/tests
+**/__pycache__
+**/*.pyc

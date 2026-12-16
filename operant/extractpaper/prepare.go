@@ -23,18 +23,15 @@ import (
 
 const (
 	// unpack clears the project first, so a retry after a partial unpack starts clean.
-	unpack = "rm -rf /workspace/project && base64 -d | tar -x -C /workspace"
-	piece  = 256 << 10
-	// unpackDeadline bounds the unpack: past it, its process is stopped and Prepare fails.
+	unpack         = "rm -rf /workspace/project && base64 -d | tar -x -C /workspace"
+	piece          = 256 << 10
 	unpackDeadline = 10 * time.Minute
-	waitSeconds    = 600
 )
 
 // paperID bounds what the gate's template puts in a shell line.
 var paperID = regexp.MustCompile(`^[A-Za-z0-9_]+$`)
 
-// prepare copies the fixture's project into the sandbox, which holds no token:
-// the bytes are the worker's own. The engine is the image's, at /opt/comparanda.
+// prepare copies the fixture's project into the sandbox, which holds no token: the bytes are the worker's own.
 func prepare(ctx workflow.Context, charter *comparandav1.ExtractPaperCharter, lease *sandboxv1.Lease) error {
 	if err := check(charter); err != nil {
 		return temporal.NewNonRetryableApplicationError(err.Error(), "BadCharter", nil)
@@ -68,7 +65,7 @@ func prepare(ctx workflow.Context, charter *comparandav1.ExtractPaperCharter, le
 			_, err := sandboxv1.Stop(ctx, &sandboxv1.StopArgs{Process: run.GetProcess()}, sandboxv1.NewStopActivityOptions().WithTaskQueue(queue))
 			return temporal.NewNonRetryableApplicationError(fmt.Sprintf("unpacking the fixture timed out after %.0fm", unpackDeadline.Minutes()), "UnpackTimeout", err)
 		}
-		wait := max(1, min(waitSeconds, uint32(deadline.Sub(workflow.Now(ctx)).Seconds())))
+		wait := max(1, uint32(deadline.Sub(workflow.Now(ctx)).Seconds()))
 		o, err := sandboxv1.Output(ctx, &sandboxv1.OutputInput{Args: &sandboxv1.OutputArgs{Process: run.GetProcess(), Wait: wait}, Since: cursor},
 			sandboxv1.NewOutputActivityOptions().WithTaskQueue(queue))
 		if err != nil {
