@@ -1,6 +1,5 @@
 # syntax=docker/dockerfile:1
 
-# Build natively and cross-compile: no QEMU per target architecture.
 FROM --platform=$BUILDPLATFORM golang:1.27.5-alpine AS buildstage
 WORKDIR /src
 ARG TARGETOS TARGETARCH

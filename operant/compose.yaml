@@ -1,9 +1,28 @@
-# The dev loop's Temporal dev server and three workers, in containers. `make dev` runs it.
+# The dev loop's Temporal dev server and its workers, in containers. `make dev` runs it.
 name: comparanda
+
+x-temporal-image: &temporal-image temporalio/temporal:1.5.1
+
+x-env: &env
+  TEMPORAL_ADDRESS: temporal:7233
+  TEMPORAL_NAMESPACE: comparanda
+
+x-worker: &worker
+  depends_on:
+    temporal:
+      condition: service_healthy
+    orchestrator:
+      condition: service_completed_successfully
+  healthcheck:
+    test: ["CMD", "wget", "-qO-", "http://localhost:8080/ready"]
+    interval: 5s
+    timeout: 2s
+    retries: 6
+  restart: on-failure
 
 services:
   temporal:
-    image: temporalio/temporal:1.5.1
+    image: *temporal-image
     command: server start-dev --ip 0.0.0.0 --namespace comparanda --db-filename /home/temporal/temporal.db --log-level warn
     # Loopback only: the server has no auth, and pods reach it through host.docker.internal.
     ports:
@@ -19,67 +38,47 @@ services:
       timeout: 2s
       retries: 30
 
-  # The one long-lived workflow; every sandbox is its child. UseExisting makes a
-  # second start a no-op, so a real failure is the only non-zero exit.
+  # The one long-lived workflow. UseExisting makes a second start a no-op, so a
+  # real failure is the only non-zero exit.
   orchestrator:
-    image: temporalio/temporal:1.5.1
+    image: *temporal-image
     depends_on:
       temporal:
         condition: service_healthy
     command: ["workflow", "start", "--address", "temporal:7233", "--namespace", "comparanda",
               "--workflow-id", "sandboxes", "--type", "sandbox.v1.SandboxOrchestrator",
               "--task-queue", "sandboxes", "--id-conflict-policy", "UseExisting"]
-    restart: "no"
 
   operant:
+    <<: *worker
     image: metacensus/worker-agents-comparanda-operant:local
     build:
       context: .
       dockerfile: cmd/worker/Dockerfile
     env_file:
-      - dev/operant.env
       - path: dev/operant.local.env
         required: false
     environment:
-      TEMPORAL_ADDRESS: temporal:7233
-    depends_on:
-      temporal:
-        condition: service_healthy
-      orchestrator:
-        condition: service_completed_successfully
-    healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://localhost:8080/ready"]
-      interval: 5s
-      timeout: 2s
-      retries: 6
-    restart: on-failure
+      <<: *env
+      TEMPORAL_TASK_QUEUE: operant
 
   sandboxes:
+    <<: *worker
     image: docker.io/metacensus/worker-agents-sandboxes:v0.1.0@sha256:d65eac393876c6cb9030a9961dda02e4855c6c4272a852248df0beb903b81d50
     env_file:
       - dev/sandboxes.env
     environment:
-      TEMPORAL_ADDRESS: temporal:7233
-    depends_on:
-      temporal:
-        condition: service_healthy
-      orchestrator:
-        condition: service_completed_successfully
-    healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://localhost:8081/ready"]
-      interval: 5s
-      timeout: 2s
-      retries: 6
-    restart: on-failure
+      <<: *env
+      TEMPORAL_TASK_QUEUE: sandboxes
 
-  # The only container with cluster credentials: the kubeconfig `make dev` writes.
   infra:
+    <<: *worker
     image: docker.io/metacensus/worker-agents-infra:v0.1.0@sha256:77e114123216cc048e495006bee1cfded77cbe7fa53f919a4f62cdc0829d4ba9
-    env_file:
-      - dev/infra.env
     environment:
-      TEMPORAL_ADDRESS: temporal:7233
+      <<: *env
+      TEMPORAL_TASK_QUEUE: infra
       KUBECONFIG: /kube/config
+    # The kubeconfig `make dev` writes.
     volumes:
       - type: bind
         source: ./.dev/kubeconfig
@@ -87,17 +86,6 @@ services:
         read_only: true
         bind:
           create_host_path: false
-    depends_on:
-      temporal:
-        condition: service_healthy
-      orchestrator:
-        condition: service_completed_successfully
-    healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://localhost:8082/ready"]
-      interval: 5s
-      timeout: 2s
-      retries: 6
-    restart: on-failure
 
 volumes:
   temporal:

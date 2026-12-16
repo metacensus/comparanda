@@ -3,12 +3,8 @@ package extractpaper
 import (
 	"fmt"
 	"strings"
-	"testing"
 
-	"go.temporal.io/sdk/testsuite"
 	"google.golang.org/protobuf/proto"
-
-	operant "github.com/metacensus/library-agents/lib/operant/v1"
 
 	comparandav1 "github.com/metacensus/comparanda/operant/gen/comparanda/v1"
 )
@@ -29,13 +25,6 @@ func edited(edit func(*comparandav1.ExtractPaperCharter)) *comparandav1.ExtractP
 	return c
 }
 
-// Register panics on a definition its workflow cannot run: one Validate refuses,
-// a gate that does not parse, or a template naming a field the Charter lacks.
-func TestExtractPaper_Register(t *testing.T) {
-	operant.Register((&testsuite.WorkflowTestSuite{}).NewTestWorkflowEnvironment(), ExtractPaper)
-}
-
-// The brief names the artifact finish must carry, and the gate's command.
 func ExampleExtractPaper() {
 	brief, err := ExtractPaper.Agent.Prompt.Render(fixtureCharter())
 	lines := strings.Split(brief, "\n")

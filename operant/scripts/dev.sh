@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# The parts of the dev loop that need the host's tools; compose.yaml holds the rest.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -19,9 +18,7 @@ kubeconfig() {
   server=$(kc config view --minify -o jsonpath='{.clusters[0].cluster.server}')
   cluster=$(kc config view --minify -o jsonpath='{.clusters[0].name}')
   mkdir -p "$DEV_DIR"
-  rm -rf "$DEV_DIR/kubeconfig"
-  kc config view --minify --flatten --raw > "$DEV_DIR/kubeconfig"
-  chmod 600 "$DEV_DIR/kubeconfig"
+  (umask 077 && kc config view --minify --flatten --raw > "$DEV_DIR/kubeconfig")
   kubectl --kubeconfig "$DEV_DIR/kubeconfig" config set-cluster "$cluster" \
     --server "${server/127.0.0.1/host.docker.internal}" --tls-server-name localhost >/dev/null
   echo "wrote $DEV_DIR/kubeconfig: $cluster at ${server/127.0.0.1/host.docker.internal}"
@@ -33,8 +30,7 @@ up() {
   docker compose up
 }
 
-# Terminates the orchestrator too, since editing its code leaves the old run
-# stuck on a nondeterminism error, then starts a fresh one.
+# The orchestrator too: a library bump leaves its old run on a nondeterminism error.
 reset() {
   local runs ids id out
   # An Operant's type is its own name, so Operants are found by their queue.
@@ -43,7 +39,6 @@ reset() {
     # server refuses a batch while another runs.
     ids=$(tctl workflow list --query "$runs AND ExecutionStatus='Running'" --output jsonl | jq -r .execution.workflowId)
     for id in $ids; do
-      # A workflow may close between the list and its terminate.
       if out=$(tctl workflow terminate --workflow-id "$id" --reason dev-reset 2>&1); then
         echo "$id terminated"
       elif [[ $out != *"workflow execution already completed"* ]]; then

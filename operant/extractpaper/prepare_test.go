@@ -128,11 +128,9 @@ func TestPrepare(t *testing.T) {
 		return &sandboxv1.OutputResult{State: &execdv1.State{Status: execdv1.Status_STATUS_EXITED, Exit: exit}, Output: output}
 	}
 	tests := []struct {
-		name    string
-		charter *comparandav1.ExtractPaperCharter
-		// setupMock expects the sandbox's calls, and records what Send was given.
+		name      string
+		charter   *comparandav1.ExtractPaperCharter
 		setupMock func(env *testsuite.TestWorkflowEnvironment, commands *sandboxmocks.MockCommandsActivities, sent *[]*sandboxv1.SendArgs)
-		wantSent  bool
 		wantErr   string
 	}{
 		{
@@ -159,8 +157,7 @@ func TestPrepare(t *testing.T) {
 					return exited(2, "tar: short read"), nil
 				})
 			},
-			wantSent: true,
-			wantErr:  "tar: short read",
+			wantErr: "tar: short read",
 		},
 		{
 			name:    "success - Sends join to the archive and the last closes stdin",
@@ -185,7 +182,6 @@ func TestPrepare(t *testing.T) {
 					return in.GetArgs().GetProcess() == "p1" && in.GetSince() > 1
 				})).Return(exited(0, ""), nil).Once()
 			},
-			wantSent: true,
 		},
 		{
 			name:    "error - an unpack past its deadline is stopped, and fails for good",
@@ -196,14 +192,12 @@ func TestPrepare(t *testing.T) {
 					*sent = append(*sent, in.GetArgs())
 					return &sandboxv1.OutputResult{State: &execdv1.State{Status: execdv1.Status_STATUS_RUNNING}}, nil
 				})
-				// The one wait runs out at the deadline.
 				env.OnActivity(sandboxv1.OutputActivityName, mock.Anything, mock.Anything).
 					Return(&sandboxv1.OutputResult{State: &execdv1.State{Status: execdv1.Status_STATUS_RUNNING}}, nil).After(unpackDeadline).Once()
 				commands.EXPECT().Stop(mock.Anything, mock.MatchedBy(func(in *sandboxv1.StopArgs) bool { return in.GetProcess() == "p1" })).
 					Return(&sandboxv1.StopResult{}, nil).Once()
 			},
-			wantSent: true,
-			wantErr:  "timed out after 10m (type: UnpackTimeout, retryable: false)",
+			wantErr: "timed out after 10m (type: UnpackTimeout, retryable: false)",
 		},
 	}
 	for _, tt := range tests {
@@ -226,18 +220,18 @@ func TestPrepare(t *testing.T) {
 				t.Fatalf("prepare: %v", err)
 			}
 
-			if !tt.wantSent {
+			if tt.wantErr != "" {
 				return
 			}
 			var input strings.Builder
 			for i, args := range sent {
 				input.WriteString(args.GetInput())
-				if args.GetEof() != (i == len(sent)-1) && tt.wantErr == "" {
+				if args.GetEof() != (i == len(sent)-1) {
 					t.Errorf("send %d of %d: eof %v", i+1, len(sent), args.GetEof())
 				}
 			}
 			tarball, _ := archive()
-			if tt.wantErr == "" && input.String() != base64.StdEncoding.EncodeToString(tarball) {
+			if input.String() != base64.StdEncoding.EncodeToString(tarball) {
 				t.Errorf("sent %d bytes, not the archive", input.Len())
 			}
 		})

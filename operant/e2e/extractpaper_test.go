@@ -16,10 +16,6 @@ import (
 	comparandav1 "github.com/metacensus/comparanda/operant/gen/comparanda/v1"
 )
 
-// public is an address on the internet, named by IP so that a refusal is the
-// network policy's and not a failed DNS lookup.
-const public = "1.1.1.1:443"
-
 func TestExtractPaper_ExtractsTheFixturePaper(t *testing.T) {
 	const (
 		paper    = "suntrupkrueger_2023_37789340"
@@ -64,6 +60,22 @@ func TestExtractPaper_ExtractsTheFixturePaper(t *testing.T) {
 		}
 	}
 
+	// s.Exec fails the test on a non-zero exit, so holds reads the exit as output.
+	holds := func(script string) bool {
+		return strings.TrimSpace(s.Exec(id, "sandbox", "if "+script+"; then echo holds; fi")) == "holds"
+	}
+	connects := func(hostPort string) bool {
+		host, port, _ := strings.Cut(hostPort, ":")
+		return holds(fmt.Sprintf("timeout 5 bash -c 'exec 3<>/dev/tcp/%s/%s'", host, port))
+	}
+	unpacked := holds("test -f " + project + "/data/processed/" + paper + "/manifest.json && test -f " + builder +
+		` && test "$(id -un)" = sandbox && ! test -w ` + builder)
+	// Two rows, then the engine's meta line.
+	lines := strings.TrimSpace(s.Exec(id, "sandbox", "wc -l < "+artifact))
+	reachesTemporal := connects(os.Getenv("SANDBOX_TEMPORAL_ADDRESS"))
+	// By IP, so the refusal is the policy's and not DNS's.
+	reachesPublic := connects("1.1.1.1:443")
+
 	tests := []struct {
 		name  string
 		holds bool
@@ -73,33 +85,15 @@ func TestExtractPaper_ExtractsTheFixturePaper(t *testing.T) {
 		{"success - the Result's artifact is the extraction file", slices.Equal(res.Artifacts, []string{artifact})},
 		{"success - the first rejection reached the Agent, naming the builder's message",
 			len(rejections) == 1 && strings.Contains(rejections[0], "value_not_in_quote") && strings.Contains(rejections[0], "n_total")},
+		{"success - the bundle is unpacked and the engine is the image's, read-only", unpacked},
+		{"success - the extraction file is on disk while the Operant sleeps", lines == "3"},
+		{"success - under this test's Offline policy, the sandbox reaches Temporal and no public address", reachesTemporal && !reachesPublic},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			if !tt.holds {
-				t.Errorf("does not hold; the rejections were %q, the Result %+v", rejections, res)
+				t.Errorf("does not hold; the rejections were %q, the Result %+v, the extraction file's lines %s", rejections, res, lines)
 			}
 		})
 	}
-
-	t.Run("success - the bundle is unpacked and the engine is the image's, read-only", func(t *testing.T) {
-		s.Exec(id, "sandbox", "test -f "+project+"/data/processed/"+paper+"/manifest.json && test -f "+builder+
-			` && test "$(id -un)" = sandbox && ! test -w `+builder)
-	})
-	t.Run("success - the extraction file is on disk while the Operant sleeps", func(t *testing.T) {
-		// Two rows, then the engine's meta line.
-		if got := strings.TrimSpace(s.Exec(id, "sandbox", "wc -l < "+artifact)); got != "3" {
-			t.Errorf("the extraction file has %s lines, want 3", got)
-		}
-	})
-	t.Run("success - the sandbox reaches Temporal and nothing else", func(t *testing.T) {
-		// A TCP connect: the control fails where bash or timeout is absent, so
-		// the refusal below means the policy.
-		connect := func(hostPort string) string {
-			host, port, _ := strings.Cut(hostPort, ":")
-			return fmt.Sprintf("timeout 5 bash -c 'exec 3<>/dev/tcp/%s/%s'", host, port)
-		}
-		s.Exec(id, "sandbox", connect(os.Getenv("SANDBOX_TEMPORAL_ADDRESS")))
-		s.Exec(id, "sandbox", "! "+connect(public))
-	})
 }
