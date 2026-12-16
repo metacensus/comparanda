@@ -45,8 +45,8 @@ services:
     depends_on:
       temporal:
         condition: service_healthy
-    command: ["workflow", "start", "--address", "temporal:7233", "--namespace", "comparanda",
-              "--workflow-id", "sandboxes", "--type", "sandbox.v1.SandboxOrchestrator",
+    environment: *env
+    command: ["workflow", "start", "--workflow-id", "sandboxes", "--type", "sandbox.v1.SandboxOrchestrator",
               "--task-queue", "sandboxes", "--id-conflict-policy", "UseExisting"]
 
   operant:

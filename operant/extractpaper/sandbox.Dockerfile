@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1
 # Built with the repository's root as its context.
 FROM docker.io/metacensus/sandbox-base:v0.1.0@sha256:45fa2c05bf64f7971b1f9d970ac5621ccf0a51289d644b23ee86ff7855d9b116
 USER root

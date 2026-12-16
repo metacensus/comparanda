@@ -71,7 +71,7 @@ func TestExtractPaper_ExtractsTheFixturePaper(t *testing.T) {
 	unpacked := holds("test -f " + project + "/data/processed/" + paper + "/manifest.json && test -f " + builder +
 		` && test "$(id -un)" = sandbox && ! test -w ` + builder)
 	// Two rows, then the engine's meta line.
-	lines := strings.TrimSpace(s.Exec(id, "sandbox", "wc -l < "+artifact))
+	lines := strings.TrimSpace(s.Exec(id, "sandbox", "wc -l < "+artifact+" 2>&1 || true"))
 	reachesTemporal := connects(os.Getenv("SANDBOX_TEMPORAL_ADDRESS"))
 	// By IP, so the refusal is the policy's and not DNS's.
 	reachesPublic := connects("1.1.1.1:443")
@@ -87,7 +87,8 @@ func TestExtractPaper_ExtractsTheFixturePaper(t *testing.T) {
 			len(rejections) == 1 && strings.Contains(rejections[0], "value_not_in_quote") && strings.Contains(rejections[0], "n_total")},
 		{"success - the bundle is unpacked and the engine is the image's, read-only", unpacked},
 		{"success - the extraction file is on disk while the Operant sleeps", lines == "3"},
-		{"success - under this test's Offline policy, the sandbox reaches Temporal and no public address", reachesTemporal && !reachesPublic},
+		{"success - the sandbox reaches Temporal", reachesTemporal},
+		{"success - this test's Offline policy refuses the sandbox a public address", !reachesPublic},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
