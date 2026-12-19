@@ -3,6 +3,7 @@ package extractpaper
 import (
 	"archive/tar"
 	"bytes"
+	"embed"
 	"encoding/base64"
 	"fmt"
 	"io/fs"
@@ -17,7 +18,6 @@ import (
 	execdv1 "github.com/metacensus/library-agents/gen/execd/v1"
 	sandboxv1 "github.com/metacensus/library-agents/gen/sandbox/v1"
 
-	fixture "github.com/metacensus/comparanda/operant"
 	comparandav1 "github.com/metacensus/comparanda/operant/gen/comparanda/v1"
 )
 
@@ -27,6 +27,15 @@ const (
 	piece          = 256 << 10
 	unpackDeadline = 10 * time.Minute
 )
+
+// all: keeps the bundle's _provenance/, which embed would otherwise skip.
+//
+//go:embed all:testdata/fixture/project
+var embedded embed.FS
+
+// fixture is project/ under testdata/fixture, the tree ExtractPaper copies into
+// the sandbox; drafts/ is not embedded.
+var fixture, _ = fs.Sub(embedded, "testdata/fixture")
 
 // paperID bounds what the gate's template puts in a shell line.
 var paperID = regexp.MustCompile(`^[A-Za-z0-9_]+$`)
@@ -94,11 +103,11 @@ func check(charter *comparandav1.ExtractPaperCharter) error {
 		return fmt.Errorf("schema %q is not a path in the project", charter.GetSchema())
 	}
 	for _, p := range []string{charter.GetBundle(), charter.GetPdf(), charter.GetSchema()} {
-		if _, err := fs.Stat(fixture.Fixture, path.Join("project", p)); err != nil {
+		if _, err := fs.Stat(fixture, path.Join("project", p)); err != nil {
 			return fmt.Errorf("the fixture has no %s", p)
 		}
 	}
-	if info, err := fs.Stat(fixture.Fixture, path.Join("project", charter.GetSchema())); err != nil || !strings.HasPrefix(charter.GetSchema(), "schema/") || !info.Mode().IsRegular() {
+	if info, err := fs.Stat(fixture, path.Join("project", charter.GetSchema())); err != nil || !strings.HasPrefix(charter.GetSchema(), "schema/") || !info.Mode().IsRegular() {
 		return fmt.Errorf("schema %q is not a file under schema/", charter.GetSchema())
 	}
 	return nil
@@ -108,14 +117,14 @@ func check(charter *comparandav1.ExtractPaperCharter) error {
 func archive() ([]byte, error) {
 	var buf bytes.Buffer
 	tw := tar.NewWriter(&buf)
-	err := fs.WalkDir(fixture.Fixture, ".", func(name string, d fs.DirEntry, err error) error {
+	err := fs.WalkDir(fixture, ".", func(name string, d fs.DirEntry, err error) error {
 		if err != nil || name == "." {
 			return err
 		}
 		if d.IsDir() {
 			return tw.WriteHeader(&tar.Header{Name: name + "/", Typeflag: tar.TypeDir, Mode: 0o755})
 		}
-		data, err := fs.ReadFile(fixture.Fixture, name)
+		data, err := fs.ReadFile(fixture, name)
 		if err != nil {
 			return err
 		}
