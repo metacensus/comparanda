@@ -58,9 +58,9 @@ lint: lint-proto-check
 	@test -z "$$(gofmt -l $(GO_FILES) | tee /dev/stderr)"
 	@$(TOOL_PATH) golangci-lint run ./...
 
-## check — lint, tidy, proto freshness, unit tests, then library and Temporal image tags
+## check — lint, tidy, proto freshness, unit tests, then library and Temporal pins
 check: lint tidy-check proto-check test
-	@scripts/library-version.sh
+	@scripts/library-version.sh '$(TEMPORAL_IMAGE)'
 
 # Tagged per checkout, so worktrees testing at once never load each other's images.
 TAG = test-$(shell printf %s '$(abspath ..)' | cksum | cut -d' ' -f1)

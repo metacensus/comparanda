@@ -33,12 +33,8 @@ const (
 //go:embed all:testdata/fixture/project
 var embedded embed.FS
 
-// fixture holds project/: one open-access paper, as a Comparanda project root.
-// The letter states no arm's size, and the schema asks every row for n_total: a
-// draft that asserts one is rejected with value_not_in_quote.
-// testdata/fixture/drafts, never embedded, holds that draft and its repair.
-//
-// fs.Sub fails only on an invalid path, and this one is constant.
+// fixture is project/ under testdata/fixture, the tree ExtractPaper copies into
+// the sandbox; drafts/ is not embedded.
 var fixture, _ = fs.Sub(embedded, "testdata/fixture")
 
 // paperID bounds what the gate's template puts in a shell line.

@@ -40,4 +40,5 @@ jobs:
         with:
           go-version-file: operant/go.mod
           cache-dependency-path: operant/go.sum
+      - run: make -C operant docker-build
       - run: make -C operant test-integration
