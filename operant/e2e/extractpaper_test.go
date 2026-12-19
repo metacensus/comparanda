@@ -20,7 +20,7 @@ func TestExtractPaper_ExtractsTheFixturePaper(t *testing.T) {
 	const (
 		paper    = "suntrupkrueger_2023_37789340"
 		project  = "/workspace/project"
-		drafts   = "../testdata/fixture/drafts/"
+		drafts   = "../extractpaper/testdata/fixture/drafts/"
 		builder  = "/opt/comparanda/scripts/extraction/run_extraction_build.py"
 		summary  = "extracted"
 		artifact = project + "/extractions/" + paper + ".jsonl"

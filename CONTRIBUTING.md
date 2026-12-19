@@ -19,7 +19,7 @@ Out of scope:
 
 - **Domain data.**
   Schemas, surveys, extractions, normalization tables, critiques, gold standards, PDFs, bundles, and run history belong in a domain superproject (see [`docs/domain-superproject.md`](./docs/domain-superproject.md)), not here.
-  The one exception is the ExtractPaper Operant's fixture in `operant/testdata/fixture/`: a single open-access CC BY 4.0 paper with its bundle and two draft build scripts, beside its attribution and licence; no other paper or bundle belongs here.
+  The one exception is the ExtractPaper Operant's fixture in `operant/extractpaper/testdata/fixture/`: a single open-access CC BY 4.0 paper with its bundle and two draft build scripts, beside its attribution and licence; no other paper or bundle belongs here.
 - Domain-specific vocabulary or rules in the shared agent instructions.
   Those belong in a domain's own `domain/*_ref.md` files.
 - Changes that move Comparanda past its [responsibility boundary](./README.md#responsibility-boundary), such as choosing research questions, making eligibility decisions, or selecting statistical models.

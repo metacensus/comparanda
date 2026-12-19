@@ -21,7 +21,6 @@ import (
 	sandboxv1 "github.com/metacensus/library-agents/gen/sandbox/v1"
 	sandboxmocks "github.com/metacensus/library-agents/mocks/sandbox/v1"
 
-	fixture "github.com/metacensus/comparanda/operant"
 	comparandav1 "github.com/metacensus/comparanda/operant/gen/comparanda/v1"
 )
 
@@ -94,14 +93,14 @@ func TestArchive(t *testing.T) {
 	}
 
 	count := 0
-	err = fs.WalkDir(fixture.Fixture, ".", func(name string, d fs.DirEntry, err error) error {
+	err = fs.WalkDir(fixture, ".", func(name string, d fs.DirEntry, err error) error {
 		if err != nil || name == "." {
 			return err
 		}
 		count++
 		want, mode := "", int64(0o755)
 		if !d.IsDir() {
-			data, _ := fs.ReadFile(fixture.Fixture, name)
+			data, _ := fs.ReadFile(fixture, name)
 			want, mode = string(data), 0o644
 		}
 		if got, ok := entries[name]; !ok || got != want || modes[name] != mode {

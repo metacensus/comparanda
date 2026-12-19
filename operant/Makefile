@@ -58,7 +58,7 @@ lint: lint-proto-check
 	@test -z "$$(gofmt -l $(GO_FILES) | tee /dev/stderr)"
 	@$(TOOL_PATH) golangci-lint run ./...
 
-## check — lint, tidy, proto freshness, unit tests, then library image tags
+## check — lint, tidy, proto freshness, unit tests, then library and Temporal image tags
 check: lint tidy-check proto-check test
 	@scripts/library-version.sh
 
