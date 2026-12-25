@@ -8,6 +8,7 @@ outer Claude Code session are slow and unreliable.
 
 Usage:
     uv run python -m paper_prep <paper_id> \\
+        --pmid <pmid> | --doi <doi> | --pmcid <pmcid> | --arxiv <arxiv-id> \\
         --pdf /path/to/paper.pdf \\
         --output-root "$COMPARANDA_PROJECT_DIR/data/processed/" \\
         [--run-root /tmp/paper_prep_<ts>] \\
@@ -28,14 +29,15 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-from paper_prep import layer1, layer2
+from paper_prep import layer1, layer2, naming
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    ap.add_argument("paper_id", help="Stable identifier for the paper (used as bundle dir name)")
+    ap.add_argument("paper_id", help="Stable display key for the paper (used as bundle dir name)")
+    naming.add_arguments(ap)
     ap.add_argument("--pdf", required=True, type=Path, help="Source PDF path")
     ap.add_argument("--output-root", required=True, type=Path,
                     help="Output dir; bundle lands at <output-root>/<paper_id>/")
@@ -52,6 +54,10 @@ def main() -> int:
     ap.add_argument("--no-arbitrate", dest="arbitrate", action="store_false",
                     help="Skip Stage-2 arbiter; deterministic merge only")
     args = ap.parse_args()
+    try:
+        scheme, identifier = naming.identify(vars(args))
+    except ValueError as e:
+        ap.error(str(e))
 
     if not args.pdf.exists():
         print(f"PDF not found: {args.pdf}", file=sys.stderr)
@@ -84,6 +90,8 @@ def main() -> int:
         run_root=run_root,
         output_root=args.output_root,
         pdf_path=args.pdf,
+        scheme=scheme,
+        identifier=identifier,
         do_arbitrate=args.arbitrate,
     )
 

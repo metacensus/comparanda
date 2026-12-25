@@ -52,7 +52,9 @@ def test_build_records_tables_left_out(tmp_path: Path, monkeypatch: pytest.Monke
         return {}
 
     monkeypatch.setattr(arbitrate, "merge_and_arbitrate", fake_merge)
-    manifest_path = layer2.build(PAPER, run_root, tmp_path / "bundles", tmp_path / "paper.pdf")
+    manifest_path = layer2.build(
+        PAPER, run_root, tmp_path / "bundles", tmp_path / "paper.pdf", scheme="pmid", identifier="1",
+    )
 
     assert seen == ["1", "2"]
     manifest = json.loads(manifest_path.read_text())
@@ -61,6 +63,22 @@ def test_build_records_tables_left_out(tmp_path: Path, monkeypatch: pytest.Monke
         (None, "2"),
         ("2", "1"),
     ]
+
+
+@pytest.mark.parametrize("scheme, identifier", [
+    ("doi", "10.1234/ab.5678"),
+    ("pmid", "12345678"),
+    ("pmcid", "PMC1234567"),
+    ("arxiv", "2401.01234v2"),
+])
+def test_build_names_the_papers_identifier_and_scheme(tmp_path: Path, scheme: str, identifier: str) -> None:
+    run_root = _run_root(tmp_path, {})
+    manifest_path = layer2.build(
+        PAPER, run_root, tmp_path / "bundles", tmp_path / "paper.pdf", scheme=scheme, identifier=identifier,
+    )
+
+    manifest = json.loads(manifest_path.read_text())
+    assert (manifest["paper_id"], manifest["identifier"], manifest["scheme"]) == (PAPER, identifier, scheme)
 
 
 def test_failed_tables_is_empty_for_manifest_without_the_key(tmp_path: Path) -> None:

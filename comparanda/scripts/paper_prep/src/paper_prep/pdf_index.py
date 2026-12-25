@@ -1,17 +1,20 @@
-"""PMID → PDF path resolution.
+"""Identifier → PDF path resolution.
 
-The corpus convention is that PDF filenames embed the PubMed ID inside the
-last bracket group, e.g.:
+The corpus convention is that PDF filenames carry the paper's identifier, or
+its token (`paper_prep.naming`), as the first word of the last bracket group
+that starts with one, e.g.:
 
     Smith 2024 (J Example) [12345678].pdf
     Jones 2025 (Example Rev) [23456789 guideline].pdf
+    Lee 2024 (Preprint) [2401.01234].pdf
+    Kim 2023 (J Example) [10-1234-ab-5678].pdf
 
-Some files have no bracket (e.g. preprints, papers with DOI-only ids). Those
-are skipped — callers that need them must locate them another way.
+Files with no such bracket group are skipped — callers that need them must
+locate them another way.
 
 Use this module from any batch script or pipeline that needs to find a PDF
-by PMID. Do NOT reinvent the resolution with shell globs (the brackets are
-shell character classes and you will get the wrong file).
+by identifier. Do NOT reinvent the resolution with shell globs (the brackets
+are shell character classes and you will get the wrong file).
 """
 
 from __future__ import annotations
@@ -19,45 +22,47 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-_BRACKET_PMID = re.compile(r"\[(\d+)[^\]]*\]")
+from paper_prep import naming
+
+_BRACKET_WORD = re.compile(r"\[([^\]\s]+)[^\]]*\]")
 
 
-def parse_pmid(filename: str) -> int | None:
-    """Extract PMID from a corpus filename, or None if not parseable.
+def parse_token(filename: str) -> str | None:
+    """Extract the identifier token from a corpus filename, or None if not parseable.
 
-    Looks for the LAST `[...]` group whose contents start with digits and
-    returns those digits as an int.
+    Looks for the LAST `[...]` group whose first word is an identifier and
+    returns that identifier's token.
     """
-    matches = _BRACKET_PMID.findall(filename)
-    if not matches:
+    tokens = [t for t in map(naming.token, _BRACKET_WORD.findall(filename)) if naming.scheme_of(t)]
+    if not tokens:
         return None
-    return int(matches[-1])
+    return tokens[-1]
 
 
-def build_pdf_index(pdf_dir: Path) -> dict[int, Path]:
-    """Scan pdf_dir for `*.pdf` files and return {pmid: Path}.
+def build_pdf_index(pdf_dir: Path) -> dict[str, Path]:
+    """Scan pdf_dir for `*.pdf` files and return {token: Path}.
 
-    Files without a parseable PMID are silently skipped. Two files claiming
-    the same PMID raise ValueError — that's a corpus-curation bug the caller
-    must fix before proceeding.
+    Files without a parseable identifier are silently skipped. Two files
+    claiming the same identifier raise ValueError — that's a corpus-curation
+    bug the caller must fix before proceeding.
     """
     pdf_dir = Path(pdf_dir)
-    index: dict[int, Path] = {}
-    collisions: dict[int, list[Path]] = {}
+    index: dict[str, Path] = {}
+    collisions: dict[str, list[Path]] = {}
 
     for pdf in sorted(pdf_dir.glob("*.pdf")):
-        pmid = parse_pmid(pdf.name)
-        if pmid is None:
+        token = parse_token(pdf.name)
+        if token is None:
             continue
-        if pmid in index:
-            collisions.setdefault(pmid, [index[pmid]]).append(pdf)
+        if token in index:
+            collisions.setdefault(token, [index[token]]).append(pdf)
         else:
-            index[pmid] = pdf
+            index[token] = pdf
 
     if collisions:
         msgs = [
-            f"  PMID {pmid}: {[str(p) for p in paths]}"
-            for pmid, paths in collisions.items()
+            f"  {naming.scheme_of(token)} {token}: {[str(p) for p in paths]}"
+            for token, paths in collisions.items()
         ]
         raise ValueError(
             f"PDF index collisions in {pdf_dir}:\n" + "\n".join(msgs)

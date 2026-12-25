@@ -104,20 +104,22 @@ The superproject may track PDFs with Git LFS if you want them versioned.
 
 ### PDF filename convention
 
-The batch runner finds each PDF by its PubMed ID (PMID), which `paper_prep/pdf_index.py` reads from the **last `[...]` group** in the filename.
-The group must start with digits:
+The batch runner finds each PDF by its paper's identifier, which `paper_prep/pdf_index.py` reads from the **last `[...]` group** in the filename that starts with one.
+The group starts with the identifier, or with its token where the identifier holds a `/`, as a DOI does:
 
 ```text
 Smith 2024 (J Example) [12345678].pdf
 Jones 2025 (Example Rev) [23456789 guideline].pdf
+Lee 2024 (Preprint) [2401.01234].pdf
+Kim 2023 (J Example) [10-1234-ab-5678].pdf
 ```
 
-Files without a parseable PMID are skipped by the batch runner, and two files with the same PMID are an error.
-For papers without a PMID (preprints, DOI-only papers), use the single-paper command below, which takes an explicit `--pdf` path.
+Files without a parseable identifier are skipped by the batch runner, and two files with the same identifier are an error.
+The single-paper command below takes an explicit `--pdf` path instead.
 
 Choose a stable `<paper_id>` for each paper.
 It becomes the bundle directory name and the key used in surveys and extractions.
-The recommended form is `Author_Year_DocumentID`; the batch example uses lowercase keys such as `smith_2024_12345678`.
+Name it as [`paper_prep/naming.py`](../comparanda/scripts/paper_prep/src/paper_prep/naming.py) says, such as `smith_2024_12345678`; that file also defines each identifier's token.
 
 ## 4. Build paper-prep bundles
 
@@ -137,12 +139,14 @@ uv sync --extra docling
 One paper:
 
 ```bash
-uv run python -m paper_prep <paper_id> \
+uv run python -m paper_prep <paper_id> --pmid <pmid> \
   --pdf "$COMPARANDA_PROJECT_DIR/data/raw/pdfs/<file>.pdf" \
   --output-root "$COMPARANDA_PROJECT_DIR/data/processed"
 ```
 
-A corpus: write a subset file shaped like `examples/example_batch_subset.json`:
+A paper with no PMID names its identifier with `--doi`, `--pmcid` or `--arxiv` instead.
+
+A corpus: write a subset file shaped like `examples/example_batch_subset.json`, each entry naming its identifier under one key, `pmid`, `doi`, `pmcid` or `arxiv`:
 
 ```json
 {

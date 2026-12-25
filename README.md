@@ -112,7 +112,7 @@ To prepare papers on their own:
 cd comparanda/scripts/paper_prep && uv sync --extra docling
 
 # One paper
-uv run python -m paper_prep <paper_id> --pdf /abs/path/paper.pdf \
+uv run python -m paper_prep <paper_id> --pmid <pmid> --pdf /abs/path/paper.pdf \
   --output-root /abs/path/data/processed
 
 # A corpus: PDFs named like "Smith 2024 (J Example) [12345678].pdf"
@@ -123,8 +123,8 @@ uv run python -m paper_prep.batch --subset subset.json \
 Run these from a regular terminal, not inside a Claude Code session.
 See the [`paper_prep` README](./comparanda/scripts/paper_prep/README.md) for the subset format, budgets and permission scoping.
 
-Paper IDs look like `smith_2024_12345678` (author, year, document ID).
-For biomedical papers the document ID is usually the PubMed ID.
+Each paper names one identifier, a DOI, PMID, PMCID or arXiv ID (`--doi`, `--pmid`, `--pmcid` or `--arxiv`), which its bundle's `manifest.json` records as `identifier` and `scheme` beside its `paper_id`, a display key such as `smith_2024_12345678`.
+[`paper_prep/naming.py`](./comparanda/scripts/paper_prep/src/paper_prep/naming.py) holds how a paper is named.
 
 ## How it works
 
