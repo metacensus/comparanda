@@ -66,6 +66,7 @@ jobs:
       - name: Wait for the disk cleanup and the image build
         run: |
           until [ -e /tmp/disk-freed ] && [ -e /tmp/sandbox-built ]; do sleep 1; done
+          stat -c "%n %Y" /tmp/disk-freed /tmp/sandbox-built
           cat /tmp/sandbox-build.log
           test "$(cat /tmp/sandbox-built)" = 0
       - run: make -C operant test-integration

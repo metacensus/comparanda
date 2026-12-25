@@ -131,7 +131,7 @@ One-time setup (installs Docling, which downloads its layout models on first use
 
 ```bash
 cd "$COMPARANDA_PROJECT_DIR/comparanda/comparanda/scripts/paper_prep"
-uv sync
+uv sync --extra docling
 ```
 
 One paper:
