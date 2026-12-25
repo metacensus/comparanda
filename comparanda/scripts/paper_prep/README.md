@@ -39,7 +39,7 @@ Pipeline per paper:
 
 ```bash
 cd comparanda/scripts/paper_prep
-uv sync
+uv sync --extra docling
 
 # One paper
 uv run python -m paper_prep <paper_id> \
