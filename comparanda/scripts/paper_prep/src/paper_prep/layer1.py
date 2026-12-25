@@ -41,7 +41,7 @@ import json
 import sys
 from pathlib import Path
 
-from paper_prep.extractors import claude_extractor, docling_extractor
+from paper_prep.extractors import claude_extractor
 
 TABLE_BATCH_SIZE = 4
 PER_TABLE_BUDGET_USD = 1.50
@@ -58,7 +58,12 @@ def step_docling(pdf: Path, paper_runs_dir: Path, arbiter_inputs_dir: Path) -> d
     if sections_index.exists():
         return {"ok": True, "skipped": True}
     try:
+        # Imported here so the package loads without the optional docling extra.
+        from paper_prep.extractors import docling_extractor
+
         docling_extractor.extract_split(pdf, paper_runs_dir, arbiter_inputs_dir)
+    except ImportError as e:
+        return {"ok": False, "skipped": False, "error": f"{e}; install with `uv sync --extra docling`"}
     except Exception as e:  # noqa: BLE001
         return {"ok": False, "skipped": False, "error": f"{type(e).__name__}: {e}"}
     return {"ok": sections_index.exists(), "skipped": False}

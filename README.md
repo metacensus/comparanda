@@ -109,7 +109,7 @@ Follow [`docs/getting-started.md`](./docs/getting-started.md) for a full run: se
 To prepare papers on their own:
 
 ```bash
-cd comparanda/scripts/paper_prep && uv sync
+cd comparanda/scripts/paper_prep && uv sync --extra docling
 
 # One paper
 uv run python -m paper_prep <paper_id> --pdf /abs/path/paper.pdf \

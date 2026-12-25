@@ -37,7 +37,7 @@ tasks.
 - **Understand the system design or spec:** read `docs/specs/` and
   `docs/presentation/system-architecture-v1/`, after reading the responsibility
   boundary in `README.md`.
-- **Run paper-prep on a PDF:** `cd comparanda/scripts/paper_prep/ && uv sync`,
+- **Run paper-prep on a PDF:** `cd comparanda/scripts/paper_prep/ && uv sync --extra docling`,
   then `uv run python -m paper_prep <paper_id> --pdf <absolute-pdf-path>
   --output-root <absolute-project-root>/data/processed` (or
   `python -m paper_prep.batch ...` for a corpus). See Bootstrap step 4.
@@ -152,7 +152,7 @@ LFS.
 
 ```bash
 cd "$COMPARANDA_PROJECT_DIR/comparanda/comparanda/scripts/paper_prep"
-uv sync
+uv sync --extra docling
 uv run python -m paper_prep <paper_id> \
   --pdf "$COMPARANDA_PROJECT_DIR/data/raw/pdfs/<paper>.pdf" \
   --output-root "$COMPARANDA_PROJECT_DIR/data/processed"

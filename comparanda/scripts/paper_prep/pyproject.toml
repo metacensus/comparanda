@@ -7,9 +7,12 @@ license = "AGPL-3.0-only"
 authors = [{ name = "MetaCensus" }]
 requires-python = ">=3.12"
 dependencies = [
-    "docling>=2.0",
     "pydantic>=2.0",
 ]
+
+[project.optional-dependencies]
+# The Docling step of layer 1 needs it; the tests do not.
+docling = ["docling>=2.0"]
 
 [project.urls]
 Repository = "https://github.com/metacensus/comparanda"
