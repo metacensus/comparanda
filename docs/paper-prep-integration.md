@@ -18,12 +18,12 @@ uv sync   # installs docling + pydantic
 Per-paper build:
 
 ```bash
-uv run python -m paper_prep <paper_id> \
+uv run python -m paper_prep <paper_id> --pmid <pmid> \
     --pdf "/path/to/<paper_id>.pdf" \
     --output-root "$COMPARANDA_PROJECT_DIR/data/processed/"
 ```
 
-Corpus build (subset JSON maps PMID → paper_id):
+Corpus build (subset JSON maps each paper's identifier → paper_id):
 
 ```bash
 uv run python -m paper_prep.batch \

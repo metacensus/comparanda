@@ -43,6 +43,7 @@ uv sync --extra docling
 
 # One paper
 uv run python -m paper_prep <paper_id> \
+    --pmid <pmid> | --doi <doi> | --pmcid <pmcid> | --arxiv <arxiv-id> \
     --pdf /abs/path/to/paper.pdf \
     --output-root /abs/path/to/data/processed \
     [--run-root /tmp/paper_prep_run] \
@@ -57,7 +58,9 @@ uv run python -m paper_prep.batch \
     [--total-budget-usd 120] [--max-concurrent 1] [--no-arbitrate]
 ```
 
-The bundle lands at `<output-root>/<paper_id>/`. Intermediates go under
+The bundle lands at `<output-root>/<paper_id>/`; its `manifest.json` names
+the paper's `identifier` and `scheme`, as `src/paper_prep/naming.py` reads
+them. Intermediates go under
 `--run-root` (by default a timestamped directory in `/tmp`). Re-running with
 the same `--run-root` skips first-pass tables already on disk, and `batch`
 skips papers whose bundle already exists. `--no-arbitrate` skips the arbiter
@@ -76,17 +79,21 @@ and the single-paper command exits 1.
 {"papers": [{"pmid": 12345678, "survey_key": "smith_2024_12345678"}]}
 ```
 
-Each `pmid` is matched against the PDFs in `--pdfs-dir` by filename. The
-filename must contain the PubMed ID as the leading digits of its **last**
-`[...]` group, for example:
+Each entry names its identifier under one key, `pmid`, `doi`, `pmcid` or
+`arxiv`, and is matched against the PDFs in `--pdfs-dir` by filename. The
+filename's **last** `[...]` group that starts with an identifier must start
+with the paper's, or with its token where the identifier holds a `/`, as a
+DOI does, for example:
 
 ```
 Smith 2024 (J Example) [12345678].pdf
 Jones 2025 (Example Rev) [23456789 guideline].pdf
+Lee 2024 (Preprint) [2401.01234].pdf
+Kim 2023 (J Example) [10-1234-ab-5678].pdf
 ```
 
-Files with no such bracket group are ignored. Two files with the same PMID
-are an error. `survey_key` becomes the bundle's `paper_id`. The
+Files with no such bracket group are ignored. Two files with the same
+identifier are an error. `survey_key` becomes the bundle's `paper_id`. The
 single-paper command takes any `--pdf` path and does not use this
 convention.
 

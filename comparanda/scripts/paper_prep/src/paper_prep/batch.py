@@ -25,8 +25,9 @@ Subset JSON shape (one entry per paper):
       ]
     }
 
-The `pmid` is resolved against `--pdfs-dir` by `paper_prep.pdf_index`,
-which expects filenames with the PMID in the last `[...]` group (e.g.
+Each entry names its identifier under one scheme key (`paper_prep.naming`).
+The identifier is resolved against `--pdfs-dir` by `paper_prep.pdf_index`,
+which expects filenames with the identifier in the last `[...]` group (e.g.
 `Smith 2024 (J Example) [12345678].pdf`). `survey_key` becomes
 the paper_id used for the bundle directory name and for intermediates
 under `--run-root`.
@@ -66,7 +67,7 @@ from contextlib import redirect_stderr, redirect_stdout
 from datetime import datetime
 from pathlib import Path
 
-from paper_prep import layer1, layer2
+from paper_prep import layer1, layer2, naming
 from paper_prep.pdf_index import build_pdf_index
 
 
@@ -112,7 +113,7 @@ class BatchState:
 def _process_paper(
     *,
     paper: dict,
-    pdf_index: dict[int, Path],
+    pdf_index: dict[str, Path],
     run_root: Path,
     bundle_out: Path,
     log_dir: Path,
@@ -124,7 +125,8 @@ def _process_paper(
     table_batch_size: int,
     do_arbitrate: bool,
 ) -> None:
-    pmid = int(paper["pmid"])
+    scheme, identifier = naming.identify(paper)
+    pmid = identifier if scheme == "pmid" else ""
     paper_id = paper["survey_key"]
 
     if (bundle_out / paper_id / "manifest.json").exists():
@@ -137,14 +139,14 @@ def _process_paper(
         _append_csv(summary_csv, [paper_id, pmid, "budget_halt", "", "", False, "batch budget exceeded"])
         return
 
-    pdf_path = pdf_index.get(pmid)
+    pdf_path = pdf_index.get(naming.token(identifier))
     if pdf_path is None:
-        _log(f"[no-pdf] {paper_id} (pmid {pmid})")
+        _log(f"[no-pdf] {paper_id} ({scheme} {identifier})")
         _append_csv(summary_csv, [paper_id, pmid, "no_pdf", "", "", False, "PDF not found"])
         return
 
     log_file = log_dir / f"{paper_id}.log"
-    _log(f"[start] {paper_id} (pmid {pmid}) — running total ${state.get():.4f}")
+    _log(f"[start] {paper_id} ({scheme} {identifier}) — running total ${state.get():.4f}")
 
     started = time.monotonic()
 
@@ -189,6 +191,8 @@ def _process_paper(
                 run_root=run_root,
                 output_root=bundle_out,
                 pdf_path=pdf_path,
+                scheme=scheme,
+                identifier=identifier,
                 do_arbitrate=do_arbitrate,
             )
     except Exception as e:  # noqa: BLE001
@@ -227,9 +231,9 @@ def _process_paper(
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--subset", required=True, type=Path,
-                    help="Path to subset JSON with `papers: [{pmid, survey_key}, ...]`")
+                    help="Path to subset JSON with `papers: [{<scheme>, survey_key}, ...]`")
     ap.add_argument("--pdfs-dir", required=True, type=Path,
-                    help="Directory of source PDFs (filenames must contain `[PMID]`)")
+                    help="Directory of source PDFs (filenames must contain `[<identifier>]`)")
     ap.add_argument("--bundle-out", required=True, type=Path,
                     help="Output dir for bundles (one subdir per paper_id)")
     ap.add_argument("--run-root", type=Path, default=None,
@@ -270,7 +274,7 @@ def main() -> int:
 
     print(f"Scanning {args.pdfs_dir} for PDFs...")
     pdf_index = build_pdf_index(args.pdfs_dir)
-    print(f"  indexed {len(pdf_index)} PDFs with parseable PMIDs")
+    print(f"  indexed {len(pdf_index)} PDFs with parseable identifiers")
 
     subset = json.loads(args.subset.read_text())
     papers = subset["papers"]

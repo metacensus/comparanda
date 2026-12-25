@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import json
 import re
+import sys
 import time
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -24,6 +25,12 @@ try:
     import fcntl
 except ImportError:  # pragma: no cover - non-Unix fallback
     fcntl = None
+
+PAPER_PREP_SRC = Path(__file__).resolve().parent / "paper_prep" / "src"
+if str(PAPER_PREP_SRC) not in sys.path:
+    sys.path.insert(0, str(PAPER_PREP_SRC))
+
+from paper_prep import naming  # noqa: E402
 
 
 VALID_CATEGORIES = {
@@ -199,11 +206,14 @@ def read_schema_rationale(log_path: Path) -> list[ObservationEntry]:
     return read_by_category(log_path, "schema_rationale")
 
 
-def _extract_pmid(paper_id: str) -> str | None:
-    """Extract PMID (trailing digits) from a paper_id like 'Smith_2022_12345678'."""
+def _extract_token(paper_id: str) -> str | None:
+    """Extract the identifier token (`paper_prep.naming`) a paper_id like
+    'Smith_2022_12345678' ends in; one under 7 characters matches too much."""
     parts = paper_id.rsplit("_", 1)
-    if len(parts) == 2 and parts[1].isdigit() and len(parts[1]) >= 7:
-        return parts[1]
+    if len(parts) == 2:
+        token = naming.token(parts[1])
+        if len(token) >= 7 and naming.scheme_of(token):
+            return token
     return None
 
 
@@ -221,7 +231,8 @@ def _extract_author_year(paper_id: str) -> tuple[str, str] | None:
 def _entry_matches_paper(entry: ObservationEntry, paper_id: str) -> bool:
     """Check if an entry is about a specific paper.
 
-    Matches on: explicit paper_id field, PMID in content, or author+year in content.
+    Matches on: explicit paper_id field, the paper's identifier in content, or
+    author+year in content.
     """
     # Exact field match (case-insensitive)
     if entry.paper_id and entry.paper_id.lower() == paper_id.lower():
@@ -229,9 +240,9 @@ def _entry_matches_paper(entry: ObservationEntry, paper_id: str) -> bool:
 
     content_lower = entry.content.lower()
 
-    # PMID match
-    pmid = _extract_pmid(paper_id)
-    if pmid and pmid in entry.content:
+    # Identifier match
+    token = _extract_token(paper_id)
+    if token and token in naming.token(entry.content):
         return True
 
     # Author + year match in content

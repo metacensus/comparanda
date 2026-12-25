@@ -33,6 +33,7 @@ dual-extractor cross-validation, just no Sonnet conflict resolution).
 
 Usage:
     uv run python -m paper_prep.layer2 <paper_id> \\
+        --pmid <pmid> | --doi <doi> | --pmcid <pmcid> | --arxiv <arxiv-id> \\
         --run-root <run_root> \\
         --output-root <bundle_root> \\
         --pdf <pdf_path> \\
@@ -49,7 +50,7 @@ import shutil
 from pathlib import Path
 from typing import Any
 
-from paper_prep import arbitrate
+from paper_prep import arbitrate, naming
 from paper_prep.prep import (
     _figure_label,
     _is_decorative,
@@ -194,9 +195,12 @@ def build(
     run_root: Path,
     output_root: Path,
     pdf_path: Path,
+    scheme: str,
+    identifier: str,
     do_arbitrate: bool = True,
 ) -> Path:
-    """Build the bundle for one paper. Returns the manifest path.
+    """Build the bundle for one paper, named by `identifier` under `scheme`.
+    Returns the manifest path.
 
     The output bundle replaces any existing bundle at <output_root>/<paper_id>/.
     """
@@ -408,6 +412,8 @@ def build(
     # ── Manifest ─────────────────────────────────────────────────────────
     manifest = {
         "paper_id": paper_id,
+        "identifier": identifier,
+        "scheme": scheme,
         "source_pdf": str(pdf_path),
         "generated_at": dt.datetime.now(dt.timezone.utc).isoformat(),
         "title": title,
@@ -436,6 +442,7 @@ def failed_tables(manifest_path: Path) -> list[dict[str, Any]]:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("paper_id")
+    naming.add_arguments(ap)
     ap.add_argument("--run-root", required=True, type=Path)
     ap.add_argument("--output-root", required=True, type=Path)
     ap.add_argument("--pdf", required=True, type=Path)
@@ -453,12 +460,18 @@ def main() -> None:
         help="Skip Stage-2 arbiter; deterministic merge only",
     )
     args = ap.parse_args()
+    try:
+        scheme, identifier = naming.identify(vars(args))
+    except ValueError as e:
+        ap.error(str(e))
 
     build(
         paper_id=args.paper_id,
         run_root=args.run_root,
         output_root=args.output_root,
         pdf_path=args.pdf,
+        scheme=scheme,
+        identifier=identifier,
         do_arbitrate=args.arbitrate,
     )
 

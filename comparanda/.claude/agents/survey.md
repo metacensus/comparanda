@@ -128,7 +128,7 @@ Before writing output, verify:
    estimated row-count field.
 3. Any schema-defined meta-commentary/quality field is populated honestly.
 4. No empty strings exist anywhere in the output — only null or populated values.
-5. The `paper_id` follows the pattern `firstauthor_year_pmid` (or `firstauthor_year_doi` if no PMID).
+5. The `paper_id` is the bundle's, copied from its `manifest.json`, which names the paper's `identifier` and `scheme` beside it.
 6. Any pages flagged for vision have corresponding schema-defined reasons.
 
 # Meta-Commentary
