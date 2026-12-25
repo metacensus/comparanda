@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-var base = regexp.MustCompile(`^FROM docker\.io/metacensus/sandbox-base:(v\d+\.\d+\.\d+)@sha256:[0-9a-f]{64}$`)
+var base = regexp.MustCompile(`^FROM docker\.io/metacensus/sandbox-base:(v\d+\.\d+\.\d+(?:-rc\.\d+)?)@sha256:[0-9a-f]{64}$`)
 
 func TestSandboxDockerfile_HoldsWhatTheLibraryChartAssumes(t *testing.T) {
 	raw, err := os.ReadFile("sandbox.Dockerfile")

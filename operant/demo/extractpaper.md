@@ -12,7 +12,7 @@ Untimed; the first build takes the longest.
 | # | Step | Success |
 |---|---|---|
 | 0.1 | in Docker Desktop's Settings, Kubernetes: enable Kubernetes with the kind provisioner; then `docker exec desktop-control-plane true`, and if it fails, turn on Show system containers and run it again | exits 0 |
-| 0.2 | `operant() { TEMPORAL_NAMESPACE=comparanda go run github.com/metacensus/library-agents/cmd/operant@v0.1.0 "$@"; }`, then `operant` | `usage: operant start <Name> <charter.json> ...`, once the CLI is built |
+| 0.2 | `operant() { TEMPORAL_NAMESPACE=comparanda go run github.com/metacensus/library-agents/cmd/operant@v0.3.0-rc.9 "$@"; }`, then `operant` | `usage: operant start <Name> <charter.json> ...`, once the CLI is built |
 | 0.3 | `make -C operant dev`, in a terminal of its own | the workers log `polling task queue` |
 | 0.4 | `make -C operant dev-reset`, in a second terminal, after 0.3's workers poll | `<id> terminated` for each leftover Operant and sandbox and for `sandboxes`, then `sandboxes started` |
 

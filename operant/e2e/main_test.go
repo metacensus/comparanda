@@ -24,7 +24,12 @@ func TestMain(m *testing.M) {
 		os.Exit(1)
 	}
 	harness.Main(m, harness.App{
-		Operants: func(w worker.WorkflowRegistry) { operant.Register(w, extractpaper.ExtractPaper) },
+		Operants: func(w worker.WorkflowRegistry) {
+			// The harness serves only its scripted provider, so the Operant runs on it.
+			op := extractpaper.ExtractPaper
+			op.Agent.Provider = "scripted"
+			operant.Register(w, op)
+		},
 		Types: func(context.Context, harness.Env) ([]harness.Type, error) {
 			return []harness.Type{{Name: extractpaper.SandboxType, Image: comparandaImage}}, nil
 		},

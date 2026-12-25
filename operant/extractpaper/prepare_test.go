@@ -119,7 +119,7 @@ func TestArchive(t *testing.T) {
 var errUnreachable = errors.New("sandbox unreachable")
 
 func prepareWorkflow(ctx workflow.Context, charter *comparandav1.ExtractPaperCharter) error {
-	return prepare(ctx, charter, &sandboxv1.Lease{TaskQueue: "sandbox-sb-1"})
+	return prepare(ctx, charter, &sandboxv1.Handle{TaskQueue: "sandbox-sb-1"})
 }
 
 func TestPrepare(t *testing.T) {
