@@ -12,6 +12,7 @@ import (
 	"google.golang.org/protobuf/encoding/protojson"
 
 	"github.com/metacensus/library-agents/e2e/harness"
+	agentv1 "github.com/metacensus/library-agents/gen/agent/v1"
 
 	comparandav1 "github.com/metacensus/comparanda/operant/gen/comparanda/v1"
 )
@@ -34,6 +35,8 @@ func TestExtractPaper_ExtractsTheFixturePaper(t *testing.T) {
 			With("path", project+"/extractions/.staging/"+paper+"/scripts/build.py").
 			With("content", string(source))
 	}
+	figure := harness.Call("read").With("path", project+"/data/processed/"+paper+"/figures/figure_0.png")
+	page := harness.Call("read").With("path", project+"/data/raw/pdfs/"+paper+".pdf").With("page", 2)
 	finish := harness.Call("finish").
 		With("output", map[string]any{"summary": summary}).
 		With("artifacts", []string{artifact})
@@ -49,8 +52,12 @@ func TestExtractPaper_ExtractsTheFixturePaper(t *testing.T) {
 
 	s := harness.New(t)
 	s.Offline()
-	run := s.Operant("ExtractPaper", charter, draft("rejected.py"), finish, draft("repaired.py"), finish)
+	// A page fills the image budget, so the figure and the page are read in separate contexts.
+	// The first run reads the page after the figure; the budget refuses it, and the run goes on.
+	run := s.Operant("ExtractPaper", charter, figure, page, draft("rejected.py"), finish, draft("repaired.py"), finish)
 	res := harness.Asleep[*comparandav1.Extraction](run)
+	pageRun := s.Operant("ExtractPaper", charter, page, draft("repaired.py"), finish)
+	harness.Asleep[*comparandav1.Extraction](pageRun)
 	id := run.SandboxID()
 
 	var rejections []string
@@ -58,6 +65,28 @@ func TestExtractPaper_ExtractsTheFixturePaper(t *testing.T) {
 		if m.GetRole() == "user" && strings.HasPrefix(m.GetContent(), "Gate extraction build failed:") {
 			rejections = append(rejections, m.GetContent())
 		}
+	}
+
+	// A read of an image or a PDF page is a tool output carrying the picture the model took in; a refused read carries none.
+	outputs := func(r harness.Run) (pictures, refusals []*agentv1.ToolOutput) {
+		for _, m := range r.Context().GetMessages() {
+			for _, out := range m.GetToolOutputs() {
+				switch {
+				case out.GetError():
+					refusals = append(refusals, out)
+					t.Logf("a tool refused: %s", out.GetOutput())
+				case out.GetImage() != nil:
+					pictures = append(pictures, out)
+					t.Logf("the model received %s, %d bytes of %s", out.GetOutput(), len(out.GetImage().GetData()), out.GetImage().GetMediaType())
+				}
+			}
+		}
+		return pictures, refusals
+	}
+	pictures, refusals := outputs(run)
+	pagePictures, _ := outputs(pageRun)
+	arrived := func(got []*agentv1.ToolOutput, status string) bool {
+		return len(got) == 1 && strings.HasPrefix(got[0].GetOutput(), status) && len(got[0].GetImage().GetData()) > 0
 	}
 
 	// s.Exec fails the test on a non-zero exit, so holds reads the exit as output.
@@ -85,6 +114,9 @@ func TestExtractPaper_ExtractsTheFixturePaper(t *testing.T) {
 		{"success - the Result's artifact is the extraction file", slices.Equal(res.Artifacts, []string{artifact})},
 		{"success - the first rejection reached the Agent, naming the builder's message",
 			len(rejections) == 1 && strings.Contains(rejections[0], "value_not_in_quote") && strings.Contains(rejections[0], "n_total")},
+		{"success - the figure read reached the model as an image", arrived(pictures, "[image image/png ")},
+		{"success - page 2 of the PDF, read alone, reached the model as an image", arrived(pagePictures, "[page 2 of ")},
+		{"error - a page read after the figure is refused for the image budget", len(refusals) == 1 && strings.HasPrefix(refusals[0].GetOutput(), "image budget exceeded")},
 		{"success - the bundle is unpacked and the engine is the image's, read-only", unpacked},
 		{"success - the extraction file is on disk while the Operant sleeps", lines == "3"},
 		{"success - the sandbox reaches Temporal", reachesTemporal},

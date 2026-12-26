@@ -26,9 +26,10 @@ const build = "cd /opt/comparanda && uv run --script scripts/extraction/run_extr
 var ExtractPaper = operant.Operant[*comparandav1.ExtractPaperCharter, *comparandav1.Extraction]{
 	Name: "ExtractPaper",
 	Agent: agent.Def{
-		Model:   "claude-sonnet-5-5",
-		Sandbox: SandboxType,
-		Tools:   []agent.Toolset{agent.Command, agent.Filesystem},
+		Provider: "anthropic",
+		Model:    "claude-sonnet-5-5",
+		Sandbox:  SandboxType,
+		Tools:    []agent.Toolset{agent.Command, agent.Filesystem},
 		Prompt: agent.Prompt{
 			Fixed: fixed,
 			Charter: "Extract paper {{.PaperId}}, in the project at /workspace/project.\n" +
@@ -38,5 +39,7 @@ var ExtractPaper = operant.Operant[*comparandav1.ExtractPaperCharter, *comparand
 		},
 	},
 	Prepare: prepare,
-	Gates:   []operant.Gate[*comparandav1.ExtractPaperCharter]{operant.Command[*comparandav1.ExtractPaperCharter]("extraction build", build)},
+	Conclude: []operant.Stage[*comparandav1.ExtractPaperCharter, *comparandav1.Extraction]{{
+		Gates: []operant.Gate[*comparandav1.ExtractPaperCharter, *comparandav1.Extraction]{operant.Command[*comparandav1.ExtractPaperCharter, *comparandav1.Extraction]("extraction build", build)},
+	}},
 }

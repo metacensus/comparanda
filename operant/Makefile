@@ -73,7 +73,7 @@ NODE_IMAGE = metacensus/e2e-node:$(TAG)
 LIBRARY = $(eval LIBRARY := $$(shell GOTOOLCHAIN=$(GOTOOLCHAIN) go mod download github.com/metacensus/library-agents && \
 	GOTOOLCHAIN=$(GOTOOLCHAIN) go list -m -f '{{.Dir}}' github.com/metacensus/library-agents))$(LIBRARY)
 SIDECAR_IMAGE = $(eval SIDECAR_IMAGE := docker.io/metacensus/worker-agents-sidecar:$$(shell GOTOOLCHAIN=$(GOTOOLCHAIN) go list -m -f '{{.Version}}' github.com/metacensus/library-agents))$(SIDECAR_IMAGE)
-SANDBOX_IMAGE = $(eval SANDBOX_IMAGE := $$(shell sed -n 's/^[[:space:]]*sandboxImage *= *"\([^"]*\)"/\1/p' $(LIBRARY)/lib/sandbox/v1/types.go))$(SANDBOX_IMAGE)
+SANDBOX_IMAGE = $(eval SANDBOX_IMAGE := $$(shell sed -n 's/^[[:space:]]*BaseImage *= *"\([^"]*\)"/\1/p' $(LIBRARY)/lib/sandbox/v1/types.go))$(SANDBOX_IMAGE)
 TEMPORAL_IMAGE = $(eval TEMPORAL_IMAGE := $$(shell sed -n 's/^[[:space:]]*temporalImage *= *"\([^"]*\)"/\1/p' $(LIBRARY)/e2e/harness/harness.go))$(TEMPORAL_IMAGE)
 
 DEV_COMPARANDA_IMAGE = $(shell sed -n 's/^SANDBOX_TYPE_COMPARANDA_IMAGE=//p' dev/sandboxes.env)
@@ -94,7 +94,7 @@ test-integration: sandbox-image
 	@test -n "$(SANDBOX_IMAGE)" -a -n "$(TEMPORAL_IMAGE)" || (echo 'could not read the harness images from $(LIBRARY)' && exit 1)
 	@for image in $(SIDECAR_IMAGE) $(SANDBOX_IMAGE) $(TEMPORAL_IMAGE); do docker pull $$image || exit 1; done
 	@docker build -t $(NODE_IMAGE) $(LIBRARY)/e2e/harness
-	@SIDECAR_IMAGE=$(SIDECAR_IMAGE) SANDBOX_IMAGE=$(SANDBOX_IMAGE) NODE_IMAGE=$(NODE_IMAGE) COMPARANDA_IMAGE=$(COMPARANDA_IMAGE) \
+	@SIDECAR_IMAGE=$(SIDECAR_IMAGE) NODE_IMAGE=$(NODE_IMAGE) COMPARANDA_IMAGE=$(COMPARANDA_IMAGE) \
 		go test -tags=integration -count=1 -timeout 15m ./...
 
 ## dev — check the machine and build the images, then run the dev loop on Docker Desktop's Kubernetes; Ctrl-C stops it

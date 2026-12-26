@@ -41,7 +41,7 @@ var fixture, _ = fs.Sub(embedded, "testdata/fixture")
 var paperID = regexp.MustCompile(`^[A-Za-z0-9_]+$`)
 
 // prepare copies the fixture's project into the sandbox, which holds no token: the bytes are the worker's own.
-func prepare(ctx workflow.Context, charter *comparandav1.ExtractPaperCharter, lease *sandboxv1.Lease) error {
+func prepare(ctx workflow.Context, charter *comparandav1.ExtractPaperCharter, sandbox *sandboxv1.Handle) error {
 	if err := check(charter); err != nil {
 		return temporal.NewNonRetryableApplicationError(err.Error(), "BadCharter", nil)
 	}
@@ -51,7 +51,7 @@ func prepare(ctx workflow.Context, charter *comparandav1.ExtractPaperCharter, le
 	}
 	encoded := base64.StdEncoding.EncodeToString(tarball)
 
-	queue := lease.GetTaskQueue()
+	queue := sandbox.GetTaskQueue()
 	deadline := workflow.Now(ctx).Add(unpackDeadline)
 	run, err := sandboxv1.Run(ctx, &sandboxv1.RunInput{Args: &sandboxv1.RunArgs{Command: unpack, Interactive: true, Background: true}},
 		sandboxv1.NewRunActivityOptions().WithTaskQueue(queue))

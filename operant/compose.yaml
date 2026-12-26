@@ -1,7 +1,7 @@
 # The dev loop's Temporal dev server and its workers, in containers. `make dev` runs it.
 name: comparanda
 
-x-temporal-image: &temporal-image temporalio/temporal:1.5.1
+x-temporal-image: &temporal-image temporalio/temporal:1.5.1@sha256:597a5dbbcc6e7716b326dde4a51622d5ea0879eb0cf06ff8a94381361d0a987d
 
 x-env: &env
   TEMPORAL_ADDRESS: temporal:7233
@@ -64,7 +64,7 @@ services:
 
   sandboxes:
     <<: *worker
-    image: docker.io/metacensus/worker-agents-sandboxes:v0.1.0@sha256:d65eac393876c6cb9030a9961dda02e4855c6c4272a852248df0beb903b81d50
+    image: docker.io/metacensus/worker-agents-sandboxes:v0.3.0-rc.9@sha256:47dc09ba5aa412f0bdbb84c998ef67fcfe6eafd7fea43d9cfc61417fc176aa17
     env_file:
       - dev/sandboxes.env
     environment:
@@ -73,7 +73,7 @@ services:
 
   infra:
     <<: *worker
-    image: docker.io/metacensus/worker-agents-infra:v0.1.0@sha256:77e114123216cc048e495006bee1cfded77cbe7fa53f919a4f62cdc0829d4ba9
+    image: docker.io/metacensus/worker-agents-infra:v0.3.0-rc.9@sha256:5e523932be36be3aa5d1b5ed22ddad84a0c092072634a7ac0dfb5b7174a42586
     environment:
       <<: *env
       TEMPORAL_TASK_QUEUE: infra
