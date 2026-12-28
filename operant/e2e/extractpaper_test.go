@@ -18,6 +18,9 @@ import (
 )
 
 func TestExtractPaper_ExtractsTheFixturePaper(t *testing.T) {
+	// Its Offline policy cuts every sandbox's network but Temporal's: the tests
+	// beside it run sandboxes that need no other address.
+	t.Parallel()
 	const (
 		paper    = "suntrupkrueger_2023_37789340"
 		project  = "/workspace/project"
@@ -55,8 +58,9 @@ func TestExtractPaper_ExtractsTheFixturePaper(t *testing.T) {
 	// A page fills the image budget, so the figure and the page are read in separate contexts.
 	// The first run reads the page after the figure; the budget refuses it, and the run goes on.
 	run := s.Operant("ExtractPaper", charter, figure, page, draft("rejected.py"), finish, draft("repaired.py"), finish)
-	res := harness.Asleep[*comparandav1.Extraction](run)
+	// The second run is in a sandbox of its own, so both sleep at once.
 	pageRun := s.Operant("ExtractPaper", charter, page, draft("repaired.py"), finish)
+	res := harness.Asleep[*comparandav1.Extraction](run)
 	harness.Asleep[*comparandav1.Extraction](pageRun)
 	id := run.SandboxID()
 
