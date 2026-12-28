@@ -1,4 +1,4 @@
-.PHONY: help install-tools proto proto-check lint-proto-check fmt test tidy-check lint check sandbox-image docker-build test-integration dev dev-check dev-image dev-down dev-reset
+.PHONY: help install-tools proto proto-check lint-proto-check fmt fmt-check golangci test tidy-check lint check sandbox-image docker-build test-integration dev dev-check dev-image dev-down dev-reset
 
 .DEFAULT_GOAL := help
 
@@ -53,13 +53,26 @@ tidy-check:
 	@go mod tidy
 	@git diff --exit-code -- go.mod go.sum || (echo 'go.mod dirty; run go mod tidy' && exit 1)
 
-## lint — proto lint, fmt check, golangci-lint
-lint: lint-proto-check
+## fmt-check — fail if gofmt would rewrite a file (skip gen/)
+fmt-check:
 	@test -z "$$(gofmt -l $(GO_FILES) | tee /dev/stderr)"
+
+## golangci — golangci-lint over the module
+golangci: install-tools
 	@$(TOOL_PATH) golangci-lint run ./...
 
-## check — lint, tidy, proto freshness, unit tests, then library and Temporal pins
-check: lint tidy-check proto-check test
+## lint — proto lint, fmt check, golangci-lint
+lint: lint-proto-check fmt-check golangci
+
+# make 4 prints each target's output whole; make 3.81 has no --output-sync.
+PARALLEL = -j $(if $(filter 3.%,$(MAKE_VERSION)),,--output-sync=target)
+
+## check — tidy and proto freshness, lint, unit tests, then library and Temporal pins
+# tidy-check and proto-check rewrite go.mod, go.sum and gen/, which the lint steps read, so they run first; the steps within a group write nothing another reads.
+check: install-tools
+	@$(MAKE) --no-print-directory $(PARALLEL) tidy-check proto-check
+	@$(MAKE) --no-print-directory $(PARALLEL) lint-proto-check fmt-check golangci
+	@$(MAKE) --no-print-directory test
 	@scripts/library-version.sh '$(TEMPORAL_IMAGE)'
 
 # Tagged per checkout, so worktrees testing at once never load each other's images.
