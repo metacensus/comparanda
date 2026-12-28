@@ -90,11 +90,13 @@ func TestComparandaImage_RunsEngineOffline(t *testing.T) {
 			argv = append(argv, d[1])
 		}
 		t.Run("success - "+path.Base(script)+" starts", func(t *testing.T) {
+			t.Parallel()
 			if code, out := run(t, "uv", "run", "--script", script, "--help"); code != 0 {
 				t.Errorf("uv run exited %d:\n%s", code, out)
 			}
 		})
 		t.Run("success - "+path.Base(script)+" imports what it declares", func(t *testing.T) {
+			t.Parallel()
 			if code, out := run(t, argv...); code != 0 {
 				t.Errorf("uv run exited %d:\n%s", code, out)
 			}
