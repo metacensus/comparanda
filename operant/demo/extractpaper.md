@@ -12,7 +12,7 @@ Untimed; the first build takes the longest.
 | # | Step | Success |
 |---|---|---|
 | 0.1 | in Docker Desktop's Settings, Kubernetes: enable Kubernetes with the kind provisioner; then `docker exec desktop-control-plane true`, and if it fails, turn on Show system containers and run it again | exits 0 |
-| 0.2 | `operant() { TEMPORAL_NAMESPACE=comparanda go run github.com/metacensus/library-agents/cmd/operant@v0.3.0-rc.9 "$@"; }`, then `operant` | `usage: operant start <Name> <charter.json> ...`, once the CLI is built |
+| 0.2 | `operant() { TEMPORAL_NAMESPACE=comparanda go run github.com/metacensus/library-agents/cmd/operant@v0.3.0-rc.20 "$@"; }`, then `operant` | `usage: operant start <Name> <charter.json> ...`, once the CLI is built |
 | 0.3 | `make -C operant dev`, in a terminal of its own | the workers log `polling task queue` |
 | 0.4 | `make -C operant dev-reset`, in a second terminal, after 0.3's workers poll | `<id> terminated` for each leftover Operant and sandbox and for `sandboxes`, then `sandboxes started` |
 
@@ -22,7 +22,7 @@ Untimed; the first build takes the longest.
 |---|---|---|
 | 1 | `cat operant/demo/extractpaper.json` | the Charter |
 | 2 | `ID=$(operant start ExtractPaper operant/demo/extractpaper.json)`, then `echo $ID` | `ExtractPaper-<YYYYMMDD-HHMMSS UTC>` |
-| 3 | open `http://localhost:8233/namespaces/comparanda/workflows/<ID>`, with `<ID>` the value `echo $ID` printed | the run's Event History: the sandbox lease, prepare's unpack, `agent.v1.CallModel` turns, and `sandbox.v1.Run`s carrying the Agent's commands |
+| 3 | open `http://localhost:8233/namespaces/comparanda/workflows/<ID>`, with `<ID>` the value `echo $ID` printed | the run's Event History: the sandbox lease, prepare's `sandbox.v1.PutFile`s, `agent.v1.CallModel` turns, and `sandbox.v1.Run`s carrying the Agent's commands |
 | 4 | the Event History, refreshed until a `1 day` timer follows the last `CallModel` | asleep: Pending Activities 0, the timer's Summary `AwaitWithTimeout` |
 | 5 | `POD=$(kubectl --context docker-desktop -n comparanda get pods -l app.kubernetes.io/name=sandbox -o name)`, then `echo $POD` | one `pod/sandbox-<id>` |
 | 6 | `docker compose -f operant/compose.yaml exec -T temporal temporal workflow show --address localhost:7233 --namespace comparanda -w $ID --output json \| jq -r '.. \| .data? \| strings \| @base64d' \| grep -c 'does not appear in any of its cited quotes'` | how many of the Agent's drafts the builder rejected for a value missing from its quote; 0 is possible, and 6a shows the rejection either way |

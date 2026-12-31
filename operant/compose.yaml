@@ -55,16 +55,23 @@ services:
     build:
       context: .
       dockerfile: cmd/worker/Dockerfile
-    env_file:
-      - path: dev/operant.local.env
-        required: false
     environment:
       <<: *env
       TEMPORAL_TASK_QUEUE: operant
+      MODEL_PROVIDERS: anthropic
+      MODEL_PROVIDER_ANTHROPIC_KEY_FILE: /run/secrets/anthropic.key
+    # The key file `make dev-check` requires, read again on each call.
+    volumes:
+      - type: bind
+        source: ./.dev/anthropic.key
+        target: /run/secrets/anthropic.key
+        read_only: true
+        bind:
+          create_host_path: false
 
   sandboxes:
     <<: *worker
-    image: docker.io/metacensus/worker-agents-sandboxes:v0.3.0-rc.9@sha256:47dc09ba5aa412f0bdbb84c998ef67fcfe6eafd7fea43d9cfc61417fc176aa17
+    image: docker.io/metacensus/worker-agents-sandboxes:v0.3.0-rc.20@sha256:6042d9b289f9f149dbebf8c28e9c44ca08a8d0251fc25294ecda4679cdfc47ca
     env_file:
       - dev/sandboxes.env
     environment:
@@ -73,7 +80,7 @@ services:
 
   infra:
     <<: *worker
-    image: docker.io/metacensus/worker-agents-infra:v0.3.0-rc.9@sha256:5e523932be36be3aa5d1b5ed22ddad84a0c092072634a7ac0dfb5b7174a42586
+    image: docker.io/metacensus/worker-agents-infra:v0.3.0-rc.20@sha256:f6b36b5caf7a7a73bec5d70076deab72cea4a9b8d97dc91944dcc197b45719b5
     environment:
       <<: *env
       TEMPORAL_TASK_QUEUE: infra

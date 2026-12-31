@@ -2,7 +2,7 @@ The engine is at /opt/comparanda. Read its docs/extraction-sdk-agent-contract.md
 
 A figure carries values the text may not. Read the manifest's `figures` and keep those whose caption or label marks them data-bearing (a plot, a chart, a results diagram; not a logo or a photograph).
 
-Images share one budget per context, and a PDF page takes nearly all of it: no page can be read once any figure is held, and nothing else fits after a page. So:
+Images share one budget per context, and a page or figure read after others arrives scaled to what is left. So:
 - where the bundle lost the table or figure you need, read its page first, with `read(path: <the PDF>, page: N)`, before any figure;
 - otherwise `read` each kept figure's `path` in the bundle.
 

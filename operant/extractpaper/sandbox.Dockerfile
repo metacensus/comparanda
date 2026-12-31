@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # Built with the repository's root as its context.
-FROM docker.io/metacensus/sandbox-base:v0.3.0-rc.9@sha256:4e80e811f2c74dae82bcc05b97f7d08d45321490111ba9f73309e4e0b369c1c0
+FROM docker.io/metacensus/sandbox-base:v0.3.0-rc.20@sha256:0709d3d9017dad97d7ea44f4b30899ed54d14883750b62d57f6b8084678bea56
 USER root
 # The engine: COPY leaves it owned by root, so the sandbox user cannot write it.
 COPY comparanda/scripts /opt/comparanda/scripts
