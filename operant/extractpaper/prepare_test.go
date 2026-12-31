@@ -1,14 +1,12 @@
 package extractpaper
 
 import (
-	"archive/tar"
-	"bytes"
 	"context"
-	"encoding/base64"
 	"errors"
-	"io"
 	"io/fs"
+	"path"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/stretchr/testify/mock"
@@ -17,7 +15,6 @@ import (
 	"go.temporal.io/sdk/testsuite"
 	"go.temporal.io/sdk/workflow"
 
-	execdv1 "github.com/metacensus/library-agents/gen/execd/v1"
 	sandboxv1 "github.com/metacensus/library-agents/gen/sandbox/v1"
 	sandboxmocks "github.com/metacensus/library-agents/mocks/sandbox/v1"
 
@@ -68,54 +65,6 @@ func TestCheck(t *testing.T) {
 	}
 }
 
-func TestArchive(t *testing.T) {
-	first, err := archive()
-	if err != nil {
-		t.Fatal(err)
-	}
-	second, _ := archive()
-	if !bytes.Equal(first, second) {
-		t.Error("two archives differ")
-	}
-	entries := map[string]string{}
-	modes := map[string]int64{}
-	tr := tar.NewReader(bytes.NewReader(first))
-	for {
-		h, err := tr.Next()
-		if errors.Is(err, io.EOF) {
-			break
-		}
-		if err != nil {
-			t.Fatal(err)
-		}
-		data, _ := io.ReadAll(tr)
-		entries[strings.TrimSuffix(h.Name, "/")], modes[strings.TrimSuffix(h.Name, "/")] = string(data), h.Mode
-	}
-
-	count := 0
-	err = fs.WalkDir(fixture, ".", func(name string, d fs.DirEntry, err error) error {
-		if err != nil || name == "." {
-			return err
-		}
-		count++
-		want, mode := "", int64(0o755)
-		if !d.IsDir() {
-			data, _ := fs.ReadFile(fixture, name)
-			want, mode = string(data), 0o644
-		}
-		if got, ok := entries[name]; !ok || got != want || modes[name] != mode {
-			t.Errorf("%s: archived %v, %o; want %d bytes, %o", name, ok, modes[name], len(want), mode)
-		}
-		return nil
-	})
-	if err != nil || count != len(entries) {
-		t.Errorf("walked %d of %d archived entries: %v", count, len(entries), err)
-	}
-	if _, ok := entries["project/schema/v001.yaml"]; !ok {
-		t.Error("the archive lacks project/schema/v001.yaml")
-	}
-}
-
 var errUnreachable = errors.New("sandbox unreachable")
 
 func prepareWorkflow(ctx workflow.Context, charter *comparandav1.ExtractPaperCharter) error {
@@ -123,13 +72,10 @@ func prepareWorkflow(ctx workflow.Context, charter *comparandav1.ExtractPaperCha
 }
 
 func TestPrepare(t *testing.T) {
-	exited := func(exit int32, output string) *sandboxv1.OutputResult {
-		return &sandboxv1.OutputResult{State: &execdv1.State{Status: execdv1.Status_STATUS_EXITED, Exit: exit}, Output: output}
-	}
 	tests := []struct {
 		name      string
 		charter   *comparandav1.ExtractPaperCharter
-		setupMock func(env *testsuite.TestWorkflowEnvironment, commands *sandboxmocks.MockCommandsActivities, sent *[]*sandboxv1.SendArgs)
+		setupMock func(files *sandboxmocks.MockFileTransfersActivities, put *sync.Map)
 		wantErr   string
 	}{
 		{
@@ -138,76 +84,37 @@ func TestPrepare(t *testing.T) {
 			wantErr: "BadCharter",
 		},
 		{
-			name:    "error - a Run that fails",
+			name:    "error - a PutFile that fails",
 			charter: fixtureCharter(),
-			setupMock: func(_ *testsuite.TestWorkflowEnvironment, commands *sandboxmocks.MockCommandsActivities, _ *[]*sandboxv1.SendArgs) {
-				commands.EXPECT().Run(mock.Anything, mock.Anything).
+			setupMock: func(files *sandboxmocks.MockFileTransfersActivities, _ *sync.Map) {
+				files.EXPECT().PutFile(mock.Anything, mock.Anything).
 					Return(nil, temporal.NewNonRetryableApplicationError(errUnreachable.Error(), "", errUnreachable)).Once()
 			},
 			wantErr: errUnreachable.Error(),
 		},
 		{
-			name:    "error - an unpack that exits non-zero",
+			name:    "success - every fixture file lands under /workspace on the sandbox's queue",
 			charter: fixtureCharter(),
-			setupMock: func(_ *testsuite.TestWorkflowEnvironment, commands *sandboxmocks.MockCommandsActivities, sent *[]*sandboxv1.SendArgs) {
-				commands.EXPECT().Run(mock.Anything, mock.Anything).Return(&sandboxv1.RunResult{Process: "p1", State: &execdv1.State{Status: execdv1.Status_STATUS_RUNNING}}, nil).Once()
-				commands.EXPECT().Send(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, in *sandboxv1.SendInput) (*sandboxv1.OutputResult, error) {
-					*sent = append(*sent, in.GetArgs())
-					return exited(2, "tar: short read"), nil
-				})
-			},
-			wantErr: "tar: short read",
-		},
-		{
-			name:    "success - Sends join to the archive and the last closes stdin",
-			charter: fixtureCharter(),
-			setupMock: func(_ *testsuite.TestWorkflowEnvironment, commands *sandboxmocks.MockCommandsActivities, sent *[]*sandboxv1.SendArgs) {
-				commands.EXPECT().Run(mock.Anything, mock.MatchedBy(func(in *sandboxv1.RunInput) bool {
-					return in.GetArgs().GetCommand() == unpack && in.GetArgs().GetInteractive() && in.GetArgs().GetBackground()
-				})).RunAndReturn(func(ctx context.Context, in *sandboxv1.RunInput) (*sandboxv1.RunResult, error) {
+			setupMock: func(files *sandboxmocks.MockFileTransfersActivities, put *sync.Map) {
+				files.EXPECT().PutFile(mock.Anything, mock.Anything).RunAndReturn(func(ctx context.Context, in *sandboxv1.PutFileInput) (*sandboxv1.PutFileResult, error) {
 					if got := activity.GetInfo(ctx).TaskQueue; got != "sandbox-sb-1" {
-						t.Errorf("Run on %q", got)
+						t.Errorf("PutFile on %q", got)
 					}
-					if env := in.GetArgs().GetEnv(); len(env) != 0 {
-						t.Errorf("Run carries env %v, and the sandbox holds no token", env)
-					}
-					return &sandboxv1.RunResult{Process: "p1", State: &execdv1.State{Status: execdv1.Status_STATUS_RUNNING}}, nil
-				}).Once()
-				commands.EXPECT().Send(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, in *sandboxv1.SendInput) (*sandboxv1.OutputResult, error) {
-					*sent = append(*sent, in.GetArgs())
-					return &sandboxv1.OutputResult{State: &execdv1.State{Status: execdv1.Status_STATUS_RUNNING}, Cursor: int64(len(*sent))}, nil
+					put.Store(in.GetPath(), in.GetData())
+					return &sandboxv1.PutFileResult{}, nil
 				})
-				commands.EXPECT().Output(mock.Anything, mock.MatchedBy(func(in *sandboxv1.OutputInput) bool {
-					return in.GetArgs().GetProcess() == "p1" && in.GetSince() > 1
-				})).Return(exited(0, ""), nil).Once()
 			},
-		},
-		{
-			name:    "error - an unpack past its deadline is stopped, and fails for good",
-			charter: fixtureCharter(),
-			setupMock: func(env *testsuite.TestWorkflowEnvironment, commands *sandboxmocks.MockCommandsActivities, sent *[]*sandboxv1.SendArgs) {
-				commands.EXPECT().Run(mock.Anything, mock.Anything).Return(&sandboxv1.RunResult{Process: "p1", State: &execdv1.State{Status: execdv1.Status_STATUS_RUNNING}}, nil).Once()
-				commands.EXPECT().Send(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, in *sandboxv1.SendInput) (*sandboxv1.OutputResult, error) {
-					*sent = append(*sent, in.GetArgs())
-					return &sandboxv1.OutputResult{State: &execdv1.State{Status: execdv1.Status_STATUS_RUNNING}}, nil
-				})
-				env.OnActivity(sandboxv1.OutputActivityName, mock.Anything, mock.Anything).
-					Return(&sandboxv1.OutputResult{State: &execdv1.State{Status: execdv1.Status_STATUS_RUNNING}}, nil).After(unpackDeadline).Once()
-				commands.EXPECT().Stop(mock.Anything, mock.MatchedBy(func(in *sandboxv1.StopArgs) bool { return in.GetProcess() == "p1" })).
-					Return(&sandboxv1.StopResult{}, nil).Once()
-			},
-			wantErr: "timed out after 10m (type: UnpackTimeout, retryable: false)",
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			env := (&testsuite.WorkflowTestSuite{}).NewTestWorkflowEnvironment()
 			env.RegisterWorkflow(prepareWorkflow)
-			commands := sandboxmocks.NewMockCommandsActivities(t)
-			sandboxv1.RegisterCommandsActivities(env, commands)
-			var sent []*sandboxv1.SendArgs
+			files := sandboxmocks.NewMockFileTransfersActivities(t)
+			sandboxv1.RegisterFileTransfersActivities(env, files)
+			var put sync.Map
 			if tt.setupMock != nil {
-				tt.setupMock(env, commands, &sent)
+				tt.setupMock(files, &put)
 			}
 
 			env.ExecuteWorkflow(prepareWorkflow, tt.charter)
@@ -218,20 +125,30 @@ func TestPrepare(t *testing.T) {
 			if tt.wantErr == "" && err != nil {
 				t.Fatalf("prepare: %v", err)
 			}
-
 			if tt.wantErr != "" {
 				return
 			}
-			var input strings.Builder
-			for i, args := range sent {
-				input.WriteString(args.GetInput())
-				if args.GetEof() != (i == len(sent)-1) {
-					t.Errorf("send %d of %d: eof %v", i+1, len(sent), args.GetEof())
+
+			count := 0
+			err = fs.WalkDir(fixture, ".", func(name string, d fs.DirEntry, err error) error {
+				if err != nil || name == "." || d.IsDir() {
+					return err
 				}
+				count++
+				want, _ := fs.ReadFile(fixture, name)
+				got, ok := put.Load(path.Join(root, name))
+				if !ok || string(got.([]byte)) != string(want) {
+					t.Errorf("%s: put %v, want %d bytes", name, ok, len(want))
+				}
+				return nil
+			})
+			n := 0
+			put.Range(func(_, _ any) bool { n++; return true })
+			if err != nil || n != count {
+				t.Errorf("put %d of %d fixture files: %v", n, count, err)
 			}
-			tarball, _ := archive()
-			if input.String() != base64.StdEncoding.EncodeToString(tarball) {
-				t.Errorf("sent %d bytes, not the archive", input.Len())
+			if _, ok := put.Load("/workspace/project/schema/v001.yaml"); !ok {
+				t.Error("the project lacks /workspace/project/schema/v001.yaml")
 			}
 		})
 	}

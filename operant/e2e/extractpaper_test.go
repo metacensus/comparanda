@@ -55,10 +55,10 @@ func TestExtractPaper_ExtractsTheFixturePaper(t *testing.T) {
 
 	s := harness.New(t)
 	s.Offline()
-	// A page fills the image budget, so the figure and the page are read in separate contexts.
-	// The first run reads the page after the figure; the budget refuses it, and the run goes on.
+	// A page read after the figure is scaled to fit the image budget the context has left.
+	// The second run reads the page alone, in a sandbox of its own.
 	run := s.Operant("ExtractPaper", charter, figure, page, draft("rejected.py"), finish, draft("repaired.py"), finish)
-	// The second run is in a sandbox of its own, so both sleep at once.
+	// Both sleep at once.
 	pageRun := s.Operant("ExtractPaper", charter, page, draft("repaired.py"), finish)
 	res := harness.Asleep[*comparandav1.Extraction](run)
 	harness.Asleep[*comparandav1.Extraction](pageRun)
@@ -89,8 +89,14 @@ func TestExtractPaper_ExtractsTheFixturePaper(t *testing.T) {
 	}
 	pictures, refusals := outputs(run)
 	pagePictures, _ := outputs(pageRun)
-	arrived := func(got []*agentv1.ToolOutput, status string) bool {
-		return len(got) == 1 && strings.HasPrefix(got[0].GetOutput(), status) && len(got[0].GetImage().GetData()) > 0
+	arrived := func(got *agentv1.ToolOutput, status string) bool {
+		return got != nil && strings.HasPrefix(got.GetOutput(), status) && len(got.GetImage().GetData()) > 0
+	}
+	at := func(got []*agentv1.ToolOutput, i int) *agentv1.ToolOutput {
+		if i < len(got) {
+			return got[i]
+		}
+		return nil
 	}
 
 	// s.Exec fails the test on a non-zero exit, so holds reads the exit as output.
@@ -118,9 +124,10 @@ func TestExtractPaper_ExtractsTheFixturePaper(t *testing.T) {
 		{"success - the Result's artifact is the extraction file", slices.Equal(res.Artifacts, []string{artifact})},
 		{"success - the first rejection reached the Agent, naming the builder's message",
 			len(rejections) == 1 && strings.Contains(rejections[0], "value_not_in_quote") && strings.Contains(rejections[0], "n_total")},
-		{"success - the figure read reached the model as an image", arrived(pictures, "[image image/png ")},
-		{"success - page 2 of the PDF, read alone, reached the model as an image", arrived(pagePictures, "[page 2 of ")},
-		{"error - a page read after the figure is refused for the image budget", len(refusals) == 1 && strings.HasPrefix(refusals[0].GetOutput(), "image budget exceeded")},
+		{"success - the figure read reached the model as an image", len(pictures) == 2 && arrived(at(pictures, 0), "[image image/png ")},
+		{"success - page 2 of the PDF, read after the figure, was scaled to the budget left and reached the model as an image", len(pictures) == 2 && arrived(at(pictures, 1), "[page 2 of ")},
+		{"success - no read of the first run was refused", len(refusals) == 0},
+		{"success - page 2 of the PDF, read alone, reached the model as an image", len(pagePictures) == 1 && arrived(at(pagePictures, 0), "[page 2 of ")},
 		{"success - the bundle is unpacked and the engine is the image's, read-only", unpacked},
 		{"success - the extraction file is on disk while the Operant sleeps", lines == "3"},
 		{"success - the sandbox reaches Temporal", reachesTemporal},

@@ -109,7 +109,7 @@ dev-check:
 	@v=$$(docker compose version --short 2>/dev/null) && printf '%s\n' 2.24.0 "$${v#v}" | sort -V -C || (echo 'docker compose 2.24 or later is not available; update Docker Desktop' && exit 1)
 	@kubectl --context docker-desktop get nodes >/dev/null 2>&1 || (echo 'the docker-desktop cluster is not reachable; enable Kubernetes in Docker Desktop' && exit 1)
 	@docker exec desktop-control-plane true >/dev/null 2>&1 || (echo 'the cluster node is not the desktop-control-plane container, which dev-image loads images into; choose the kind cluster in Docker Desktop, or turn on Show system containers' && exit 1)
-	@grep -q '^ANTHROPIC_API_KEY=.' dev/operant.local.env 2>/dev/null || (echo 'operant/dev/operant.local.env holds no key; write ANTHROPIC_API_KEY=<your key> to it (git-ignored)' && exit 1)
+	@test -s .dev/anthropic.key || (echo 'operant/.dev/anthropic.key is missing or empty; write your key to it with: mkdir -p .dev && (umask 077 && printf %s "<your key>" > .dev/anthropic.key)' && exit 1)
 	@command -v jq >/dev/null || (echo 'jq is not installed, and dev-reset reads workflow ids with it; install jq' && exit 1)
 	@busy="$$(lsof -nP -iTCP:7233 -iTCP:8233 -sTCP:LISTEN 2>/dev/null | awk 'NR>1 && $$1 != "com.docke" {print $$1 "(" $$2 ")"}' | sort -u | tr '\n' ' ')"; \
 		busy="$$busy$$(docker ps --filter publish=7233 --filter publish=8233 --format '{{.Names}} {{.Label "com.docker.compose.project"}}' | awk '$$2 != "comparanda" {print $$1}' | sort -u | tr '\n' ' ')"; \
